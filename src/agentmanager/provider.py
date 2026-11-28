@@ -89,26 +89,30 @@ def redact_secrets(text: str, secrets: list[str]) -> str:
     return redacted
 
 
+def _response_text(response: httpx.Response) -> str:
+    return response.content.decode("utf-8", errors="replace")
+
+
 def _is_format_error(response: httpx.Response) -> bool:
     try:
-        payload = response.json()
+        payload = json.loads(_response_text(response))
         message = payload.get("error", {}).get("message", "") if isinstance(payload, dict) else ""
     except ValueError:
-        message = response.text
+        message = _response_text(response)
     normalized = str(message).casefold()
     return any(term in normalized for term in ("response_format", "json_schema", "structured output", "strict"))
 
 
 def _error_message(response: httpx.Response) -> str:
     try:
-        payload = response.json()
+        payload = json.loads(_response_text(response))
         if isinstance(payload, dict):
             error = payload.get("error")
             if isinstance(error, dict) and error.get("message"):
                 return str(error["message"])[:500]
     except ValueError:
         pass
-    return response.text[:500]
+    return _response_text(response)[:500]
 
 
 def _usage(payload: dict) -> TokenUsage:
@@ -199,9 +203,9 @@ class ProviderClient:
                 kind = "http_error"
             raise ProviderError(kind, f"模型服务返回 HTTP {response.status_code}：{message}")
 
-        raw_text = redact_secrets(response.text, [secret])
+        raw_text = redact_secrets(_response_text(response), [secret])
         try:
-            payload = response.json()
+            payload = json.loads(_response_text(response))
         except ValueError as error:
             raise ProviderError("invalid_response", "模型服务未返回 JSON", raw_text=raw_text) from error
         if not isinstance(payload, dict):
