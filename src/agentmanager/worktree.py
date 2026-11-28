@@ -101,12 +101,35 @@ def _glob_regex(pattern: str) -> re.Pattern:
             output.append(re.escape(char))
         index += 1
     output.append("$")
-    return re.compile("".join(output))
+    return re.compile("".join(output), re.IGNORECASE if os.name == "nt" else 0)
+
+
+def _escaped_links(worktree_path: Path) -> list[str]:
+    root = worktree_path.resolve()
+    escaped = []
+    for directory, dirnames, filenames in os.walk(worktree_path, followlinks=False):
+        for name in list(dirnames) + filenames:
+            path = Path(directory) / name
+            is_junction = getattr(path, "is_junction", lambda: False)()
+            if not path.is_symlink() and not is_junction:
+                continue
+            try:
+                resolved = path.resolve()
+            except OSError:
+                escaped.append(path.relative_to(worktree_path).as_posix())
+                continue
+            if not resolved.is_relative_to(root):
+                escaped.append(path.relative_to(worktree_path).as_posix())
+            if is_junction or path.is_symlink():
+                dirnames.remove(name) if name in dirnames else None
+    return sorted(set(escaped))
 
 
 def check_scope_violation(worktree_path: Path, write_scope: list[str]) -> list[str]:
     patterns = [_glob_regex(pattern) for pattern in write_scope]
-    return sorted({path for _, path in _changed_paths(worktree_path) if not any(pattern.fullmatch(path) for pattern in patterns)})
+    violations = {path for _, path in _changed_paths(worktree_path) if not any(pattern.fullmatch(path) for pattern in patterns)}
+    violations.update(_escaped_links(worktree_path))
+    return sorted(violations)
 
 
 def capture_patch(worktree_path: Path) -> PatchBundle:
