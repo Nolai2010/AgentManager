@@ -8,9 +8,12 @@ from .audit import capture_audit, preflight_repository, snapshot_repository
 from .drift import evaluate_drift
 from .metrics import write_metrics
 from .models import ExecutionRecord, TaskContract, TaskExecution
-from .provider import redact_secrets
+from .provider import redact_bytes, redact_secrets
 from .store import atomic_write_bytes, atomic_write_json, atomic_write_text, utc_now
 from .worktree import capture_patch, cleanup_worktree, create_worktree
+
+
+MAX_PATCH_BYTES = 10 * 1024 * 1024
 
 
 def topological_layers(tasks: list[TaskContract]) -> list[list[TaskContract]]:
@@ -62,8 +65,12 @@ def scopes_overlap(left: list[str], right: list[str]) -> bool:
 
 
 def _write_task_logs(run_dir: Path, task_id: str, stdout: str, stderr: str, secrets: list[str]) -> None:
-    atomic_write_text(run_dir / "logs" / f"{task_id}.stdout.log", redact_secrets(stdout, secrets))
-    atomic_write_text(run_dir / "logs" / f"{task_id}.stderr.log", redact_secrets(stderr, secrets))
+    for stream, content in (("stdout", stdout), ("stderr", stderr)):
+        lines = content.splitlines()
+        prefixed = "\n".join(f"[{task_id} {stream}] {line}" for line in lines)
+        if content.endswith(("\n", "\r")):
+            prefixed += "\n"
+        atomic_write_text(run_dir / "logs" / f"{task_id}.{stream}.log", redact_secrets(prefixed, secrets))
 
 
 def _run_one(
@@ -97,6 +104,7 @@ def _run_one(
         worktree_pre = snapshot_repository(worktree)
         result: AgentRunResult = adapter.run(task, worktree, timeout)
         execution.duration_ms = result.duration_ms
+        main_changed = pre_snapshot != snapshot_repository(repo_path)
         _write_task_logs(run_dir, task.id, result.stdout, result.stderr, secrets)
         audit = capture_audit(run_dir, task, repo_path, worktree, base_head, True, worktree_pre)
         execution.audit_path = audit.path
@@ -107,6 +115,11 @@ def _run_one(
         execution.intent_review_required = drift["intent_review_required"]
         execution.files = audit.changed_files
         execution.untracked_files = audit.untracked
+        if main_changed:
+            execution.status = "failed"
+            execution.error_kind = "scope_violation"
+            execution.error = "主工作区在执行期间被修改"
+            return execution
         if result.error_kind is not None or result.exit_code != 0:
             execution.status = "failed"
             execution.error_kind = result.error_kind or "unknown"
@@ -118,8 +131,12 @@ def _run_one(
             execution.error = "write_scope 越界：" + ", ".join(drift["scope_violation_files"])
             return execution
         bundle = capture_patch(worktree)
+        if len(bundle.patch) > MAX_PATCH_BYTES:
+            execution.status = "failed"
+            execution.error = f"patch 超过 {MAX_PATCH_BYTES} 字节上限"
+            return execution
         patch_path = run_dir / "patches" / f"{task.id}.patch"
-        atomic_write_bytes(patch_path, bundle.patch)
+        atomic_write_bytes(patch_path, redact_bytes(bundle.patch, secrets))
         execution.patch_path = str(patch_path)
         if not cleanup_worktree(worktree, repo_path, keep_on_failure=True):
             execution.status = "failed"
