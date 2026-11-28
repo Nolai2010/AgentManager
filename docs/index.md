@@ -9,7 +9,7 @@
 | 文档 | 作用 |
 | --- | --- |
 | [第一阶段验收标准](development/acceptance-standard.md#zh) | 第一阶段的验收口径与证据要求。 |
-| [第二阶段执行模型](development/execution-model.md#zh) | worktree、并行调度、patch 捕获与人工合并策略。 |
+| [第二阶段执行模型](development/execution-model.md#zh) | worktree、并行调度、不可变审计、验证四态、drift 边界与人工合并策略。 |
 | [竞品公开证据审计](competitors.md#zh) | 指定版本证据、维度对照与未核实清单。 |
 | [README](../README.md#zh) | 项目介绍、安装、运行、测试与打包。 |
 | [开发约定](../AGENTS.md#zh) | 开发命令和仓库约定。 |
@@ -22,7 +22,7 @@
 | Document | Purpose |
 | --- | --- |
 | [Phase 1 acceptance standard](development/acceptance-standard.md#en) | Acceptance criteria and evidence requirements for Phase 1. |
-| [Phase 2 execution model](development/execution-model.md#en) | Worktrees, parallel scheduling, patch capture, and manual merging. |
+| [Phase 2 execution model](development/execution-model.md#en) | Worktrees, parallel scheduling, immutable audit, four-state validation, drift boundaries, and manual merging. |
 | [Competitor public-evidence audit](competitors.md#en) | Revision-specific evidence, dimension comparison, and unverified items. |
 | [README](../README.md#en) | Project overview, installation, usage, tests, and packaging. |
 | [Development guide](../AGENTS.md#en) | Development commands and repository conventions. |
