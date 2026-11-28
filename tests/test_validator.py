@@ -97,7 +97,7 @@ class ValidatorTests(unittest.TestCase):
         payload["tasks"][0]["depends_on"] = ["T08"]
         report, _ = validate_planning_payload(payload)
         feedback = error_feedback(report)
-        self.assertIn("tasks.0.depends_on.0", feedback)
+        self.assertIn("$.tasks[0].depends_on[0]", feedback)
         self.assertIn("unknown_dependency", feedback)
 
 
