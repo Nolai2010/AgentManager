@@ -83,6 +83,8 @@ class TaskContract(ContractModel):
                 or ".." in normalized.split("/")
                 or ":" in normalized
                 or "\x00" in normalized
+                or normalized != normalized.strip()
+                or any(part.endswith((" ", ".")) for part in normalized.split("/"))
             ):
                 raise ValueError(f"write_scope 必须是安全的相对 glob：{pattern!r}")
         return value
