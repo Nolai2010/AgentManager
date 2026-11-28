@@ -1,4 +1,5 @@
 import json
+import re
 from typing import Literal
 from urllib.parse import urlsplit, urlunsplit
 
@@ -86,6 +87,9 @@ def redact_secrets(text: str, secrets: list[str]) -> str:
     redacted = text
     for secret in sorted((item for item in secrets if item), key=len, reverse=True):
         redacted = redacted.replace(secret, "[REDACTED]")
+        if len(secret) >= 8:
+            pattern = r"\s*".join(re.escape(char) for char in secret)
+            redacted = re.sub(pattern, "[REDACTED]", redacted)
     return redacted
 
 
