@@ -3,6 +3,8 @@ import os
 import unittest
 from unittest.mock import patch
 
+import httpx
+
 from agentmanager.provider import (
     EgressBlockedError,
     ProviderClient,
@@ -129,6 +131,20 @@ class ProviderTests(unittest.TestCase):
             with ProviderClient(self.settings(server.base_url)) as client:
                 result = client.complete([], "STRICT_SCHEMA", {})
             self.assertEqual(result.parsed, {"ok": True})
+
+    def test_json_response_is_decoded_as_utf8_despite_guessed_encoding(self):
+        payload = response_payload('{"文本": "中文"}')
+        response = httpx.Response(
+            200,
+            content=json.dumps(payload, ensure_ascii=False).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        response.encoding = "gbk"
+        with ProviderClient(self.settings("http://127.0.0.1:1/v1")) as client:
+            with patch.object(client._http, "post", return_value=response):
+                result = client.complete([], "STRICT_SCHEMA", {})
+        self.assertEqual(result.parsed, {"文本": "中文"})
+        self.assertIn("中文", result.raw_text)
 
     def test_invalid_json_error_preserves_redacted_raw_response(self):
         payload = {"choices": [{"message": {"content": "not json secret-key"}}]}
