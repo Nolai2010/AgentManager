@@ -47,8 +47,14 @@ class UiTests(unittest.TestCase):
         self.assertEqual(self.app.api_key_entry.cget("show"), "*")
         self.assertEqual(
             {self.app.views.tab(index, "text") for index in range(len(self.app.views.tabs()))},
-            {"规格", "任务契约", "校验结果", "原始返回", "运行元数据"},
+            {"规格", "任务契约", "校验结果", "原始返回", "运行元数据", "执行", "Patch 审查", "合并报告"},
         )
+
+    def test_execution_controls_expose_safe_defaults(self):
+        self.assertEqual(self.app.adapter_var.get(), "fake")
+        self.assertEqual(self.app.concurrency_var.get(), "4")
+        self.assertFalse(self.app.validation_enabled_var.get())
+        self.assertIn("执行", self.app.execution_text.get("1.0", "end"))
 
     def test_collect_settings_uses_entered_values(self):
         self.app.base_url_var.set("http://127.0.0.1:1234/v1")
