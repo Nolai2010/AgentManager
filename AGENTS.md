@@ -19,6 +19,9 @@ pip install -e ".[dev]"
 python -m agentmanager
 python -m unittest discover -s tests
 python -m agentmanager eval run
+python -m agentmanager run --spec runs/<id>/spec.json --repo . --adapter fake
+python -m agentmanager worktree list --repo .
+python -m agentmanager merge --run <id> --repo .
 pyinstaller --clean AgentManager.spec
 ```
 
@@ -50,6 +53,9 @@ pip install -e ".[dev]"
 python -m agentmanager
 python -m unittest discover -s tests
 python -m agentmanager eval run
+python -m agentmanager run --spec runs/<id>/spec.json --repo . --adapter fake
+python -m agentmanager worktree list --repo .
+python -m agentmanager merge --run <id> --repo .
 pyinstaller --clean AgentManager.spec
 ```
 
