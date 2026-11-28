@@ -69,7 +69,7 @@ class RunStore:
             raise ValueError("run_id 含有非法字符")
         return self.root / run_id
 
-    def create(self, request: str, base_url: str, model: str) -> RunRecord:
+    def create(self, request: str, base_url: str, model: str, secrets: list[str] | None = None) -> RunRecord:
         if not request.strip():
             raise ValueError("需求不能为空")
         if not base_url.strip() or not model.strip():
@@ -84,7 +84,7 @@ class RunStore:
             base_url=base_url,
             model=model,
         )
-        self.save(record)
+        self.save(record, secrets=secrets)
         return record
 
     def save(self, record: RunRecord, secrets: list[str] | None = None) -> None:
@@ -96,14 +96,22 @@ class RunStore:
             safe.error = redact_secrets(safe.error, secret_values)
         safe.updated_at = utc_now()
         directory = self._directory(safe.run_id)
+
+        def write_json(name: str, payload: object) -> None:
+            if isinstance(payload, BaseModel):
+                text = payload.model_dump_json(indent=2) + "\n"
+            else:
+                text = json.dumps(payload, ensure_ascii=False, indent=2) + "\n"
+            atomic_write_text(directory / name, redact_secrets(text, secret_values))
+
         atomic_write_text(directory / "request.md", safe.request.rstrip() + "\n")
-        atomic_write_json(directory / "run.json", safe)
-        atomic_write_json(directory / "result.json", safe.result)
-        atomic_write_json(directory / "validation.json", safe.validation)
-        atomic_write_json(directory / "raw.json", safe.raw_responses)
+        write_json("run.json", safe)
+        write_json("result.json", safe.result)
+        write_json("validation.json", safe.validation)
+        write_json("raw.json", safe.raw_responses)
         if safe.result:
-            atomic_write_text(directory / "spec.md", render_spec(safe.result.spec))
-            atomic_write_text(directory / "tasks.md", render_tasks(safe.result))
+            atomic_write_text(directory / "spec.md", redact_secrets(render_spec(safe.result.spec), secret_values))
+            atomic_write_text(directory / "tasks.md", redact_secrets(render_tasks(safe.result), secret_values))
         else:
             atomic_write_text(directory / "spec.md", "# 规格\n\n尚未生成。\n")
             atomic_write_text(directory / "tasks.md", "# 任务契约\n\n尚未生成。\n")
