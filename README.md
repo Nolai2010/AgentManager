@@ -105,6 +105,24 @@ pyinstaller --noconfirm --clean AgentManager.spec
 - [docs/development/acceptance-standard.md](docs/development/acceptance-standard.md)：第一阶段验收口径。
 - [official-website/index.html](official-website/index.html)：支持中英切换的 GitHub Pages 单页静态官网。
 
+### 第二阶段能力
+
+- 每个任务在兄弟目录的独立 git worktree 和 `agent/<task-id>` 分支中运行。
+- 同层任务并行，依赖跨层串行；`write_scope` 交集自动排队。并发默认 4，硬上限 8。
+- Agent 输出必须通过结构化解析；越界修改判定失败并保留现场。
+- patch 捕获后由人工审查，按拓扑序 `git apply --check` 并应用；冲突即停止，不自动合并。
+- `validation` 命令默认关闭，仅在显式开启后执行。
+
+```powershell
+python -m agentmanager run --spec runs/<id>/spec.json --repo . --adapter fake
+python -m agentmanager worktree list --repo .
+python -m agentmanager worktree clean --all --repo .
+python -m agentmanager patch show --run <id> --task T01
+python -m agentmanager merge --run <id> --repo .
+```
+
+真实 Claude Code / Codex CLI 本轮未验证；适配器隔离全局配置，只使用显式环境凭据。详见 [第二阶段执行模型](docs/development/execution-model.md#zh)。
+
 ### 后续路线
 
 第二阶段才考虑：启动 Agent CLI、git worktree 与文件隔离、任务执行后的合并、插件市场和手机端。当前版本没有这些功能，也没有全局 YOLO 开关。
@@ -211,6 +229,24 @@ See [SECURITY.md](SECURITY.md) for the full boundary.
 - [docs/index.md](docs/index.md): documentation index.
 - [docs/development/acceptance-standard.md](docs/development/acceptance-standard.md): Phase 1 acceptance criteria.
 - [official-website/index.html](official-website/index.html): bilingual single-page website for GitHub Pages.
+
+### Phase 2 capabilities
+
+- Each task runs in an independent sibling git worktree on an `agent/<task-id>` branch.
+- Same-layer tasks run in parallel and dependent layers run serially. Overlapping `write_scope` patterns queue automatically. Concurrency defaults to 4 and is capped at 8.
+- Agent output must parse as structured data. Out-of-scope changes fail the task and preserve the scene.
+- Captured patches require human review and are applied in topological order after `git apply --check`. Conflicts stop the merge; no automatic merge is performed.
+- `validation` commands are disabled by default and run only when explicitly enabled.
+
+```powershell
+python -m agentmanager run --spec runs/<id>/spec.json --repo . --adapter fake
+python -m agentmanager worktree list --repo .
+python -m agentmanager worktree clean --all --repo .
+python -m agentmanager patch show --run <id> --task T01
+python -m agentmanager merge --run <id> --repo .
+```
+
+Real Claude Code / Codex CLIs were not verified in this round. Adapters isolate global configuration and use only explicit environment credentials. See the [Phase 2 execution model](docs/development/execution-model.md#en).
 
 ### Roadmap
 
