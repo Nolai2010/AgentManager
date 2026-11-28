@@ -31,9 +31,11 @@ class ProviderResponse(BaseModel):
 
 
 class ProviderError(RuntimeError):
-    def __init__(self, kind: str, message: str):
+    def __init__(self, kind: str, message: str, raw_text: str | None = None, usage: TokenUsage | None = None):
         super().__init__(message)
         self.kind = kind
+        self.raw_text = raw_text
+        self.usage = usage
 
 
 class EgressBlockedError(ProviderError):
@@ -201,16 +203,20 @@ class ProviderClient:
         try:
             payload = response.json()
         except ValueError as error:
-            raise ProviderError("invalid_response", "模型服务未返回 JSON") from error
+            raise ProviderError("invalid_response", "模型服务未返回 JSON", raw_text=raw_text) from error
         if not isinstance(payload, dict):
-            raise ProviderError("invalid_response", "模型响应必须是 JSON 对象")
+            raise ProviderError("invalid_response", "模型响应必须是 JSON 对象", raw_text=raw_text)
 
         choices = payload.get("choices")
         if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
-            raise ProviderError("invalid_response", "模型响应缺少 choices")
+            raise ProviderError(
+                "invalid_response", "模型响应缺少 choices", raw_text=raw_text, usage=_usage(payload)
+            )
         message = choices[0].get("message")
         if not isinstance(message, dict):
-            raise ProviderError("invalid_response", "模型响应缺少 message")
+            raise ProviderError(
+                "invalid_response", "模型响应缺少 message", raw_text=raw_text, usage=_usage(payload)
+            )
         content = message.get("content")
         if isinstance(content, str):
             output_text = content
@@ -221,15 +227,23 @@ class ProviderClient:
                 if isinstance(part, dict) and part.get("type") == "text"
             )
         else:
-            raise ProviderError("invalid_response", "模型响应缺少文本内容")
+            raise ProviderError(
+                "invalid_response", "模型响应缺少文本内容", raw_text=raw_text, usage=_usage(payload)
+            )
         if not output_text.strip():
-            raise ProviderError("invalid_response", "模型响应文本为空")
+            raise ProviderError(
+                "invalid_response", "模型响应文本为空", raw_text=raw_text, usage=_usage(payload)
+            )
         try:
             parsed = json.loads(output_text)
         except ValueError as error:
-            raise ProviderError("invalid_response", "模型响应文本不是 JSON") from error
+            raise ProviderError(
+                "invalid_response", "模型响应文本不是 JSON", raw_text=raw_text, usage=_usage(payload)
+            ) from error
         if not isinstance(parsed, dict):
-            raise ProviderError("invalid_response", "模型输出必须是 JSON 对象")
+            raise ProviderError(
+                "invalid_response", "模型输出必须是 JSON 对象", raw_text=raw_text, usage=_usage(payload)
+            )
 
         return ProviderResponse(
             raw_text=raw_text,
