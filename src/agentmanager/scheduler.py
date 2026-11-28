@@ -4,10 +4,13 @@ from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 from pathlib import Path
 
 from .adapters.base import AgentAdapter, AgentRunResult
+from .audit import capture_audit, preflight_repository, snapshot_repository
+from .drift import evaluate_drift
+from .metrics import write_metrics
 from .models import ExecutionRecord, TaskContract, TaskExecution
 from .provider import redact_secrets
 from .store import atomic_write_bytes, atomic_write_json, atomic_write_text, utc_now
-from .worktree import capture_patch, check_scope_violation, cleanup_worktree, create_worktree
+from .worktree import capture_patch, cleanup_worktree, create_worktree
 
 
 def topological_layers(tasks: list[TaskContract]) -> list[list[TaskContract]]:
@@ -74,32 +77,50 @@ def _run_one(
 ) -> TaskExecution:
     execution = TaskExecution(task_id=task.id, status="running", started_at=utc_now())
     if on_event:
-        on_event({"task_id": task.id, "status": "running", "message": "create worktree"})
+        on_event({"task_id": task.id, "status": "running", "message": "preflight audit"})
     worktree = None
+    pre_snapshot = None
+    base_head = ""
+    pre_clean = False
     try:
+        base_head, pre_clean = preflight_repository(repo_path)
+        pre_snapshot = snapshot_repository(repo_path)
+        if not pre_clean:
+            audit = capture_audit(run_dir, task, repo_path, None, base_head, False, pre_snapshot)
+            execution.audit_path = audit.path
+            execution.status = "failed"
+            execution.error = "pre_clean=false：主工作区不干净，未启动 Agent"
+            return execution
         worktree = create_worktree(repo_path, task.id)
         execution.worktree_path = str(worktree)
         execution.branch = f"agent/{task.id}"
+        worktree_pre = snapshot_repository(worktree)
         result: AgentRunResult = adapter.run(task, worktree, timeout)
         execution.duration_ms = result.duration_ms
         _write_task_logs(run_dir, task.id, result.stdout, result.stderr, secrets)
+        audit = capture_audit(run_dir, task, repo_path, worktree, base_head, True, worktree_pre)
+        execution.audit_path = audit.path
+        drift = evaluate_drift(audit)
+        execution.scope_drift = drift["scope_drift"]
+        execution.scope_violation_files = drift["scope_violation_files"]
+        execution.structural_drift = drift["structural_drift"]
+        execution.intent_review_required = drift["intent_review_required"]
+        execution.files = audit.changed_files
+        execution.untracked_files = audit.untracked
         if result.error_kind is not None or result.exit_code != 0:
             execution.status = "failed"
             execution.error_kind = result.error_kind or "unknown"
             execution.error = f"adapter failed: exit_code={result.exit_code}, error_kind={execution.error_kind}"
             return execution
-        violations = check_scope_violation(worktree, task.write_scope)
-        if violations:
+        if drift["scope_drift"]:
             execution.status = "failed"
             execution.error_kind = "scope_violation"
-            execution.error = "write_scope 越界：" + ", ".join(violations)
+            execution.error = "write_scope 越界：" + ", ".join(drift["scope_violation_files"])
             return execution
         bundle = capture_patch(worktree)
         patch_path = run_dir / "patches" / f"{task.id}.patch"
         atomic_write_bytes(patch_path, bundle.patch)
         execution.patch_path = str(patch_path)
-        execution.files = bundle.files
-        execution.untracked_files = bundle.untracked_files
         if not cleanup_worktree(worktree, repo_path, keep_on_failure=True):
             execution.status = "failed"
             execution.error = "worktree cleanup 失败，现场已保留"
@@ -110,6 +131,17 @@ def _run_one(
         execution.status = "failed"
         execution.error_kind = execution.error_kind or "unknown"
         execution.error = redact_secrets(str(error), secrets)
+        if worktree is not None and execution.audit_path is None:
+            try:
+                audit = capture_audit(run_dir, task, repo_path, worktree, base_head, pre_clean, pre_snapshot)
+                execution.audit_path = audit.path
+                drift = evaluate_drift(audit)
+                execution.scope_drift = drift["scope_drift"]
+                execution.scope_violation_files = drift["scope_violation_files"]
+                execution.structural_drift = drift["structural_drift"]
+                execution.intent_review_required = drift["intent_review_required"]
+            except Exception:
+                pass
         return execution
     finally:
         execution.finished_at = utc_now()
@@ -127,6 +159,10 @@ def schedule_tasks(
     timeout: int = 900,
     secrets: list[str] | None = None,
     on_event: Callable[[dict], None] | None = None,
+    model_id: str = "unknown",
+    model_version: str = "unknown",
+    provider_mode: str | None = None,
+    task_type: str = "other",
 ) -> ExecutionRecord:
     if not 1 <= concurrency <= 8:
         raise ValueError("concurrency 必须在 1 到 8 之间")
@@ -186,4 +222,12 @@ def schedule_tasks(
                     persist()
     record.status = "completed" if all(item.status == "done" for item in record.tasks) else "failed"
     persist()
+    write_metrics(
+        run_dir,
+        record,
+        model_id=model_id,
+        model_version=model_version,
+        provider_mode=provider_mode,
+        task_type=task_type,
+    )
     return record
