@@ -69,6 +69,27 @@ class RuntimeCliTests(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertFalse(worktree.exists())
 
+    def test_export_writes_markdown_and_json_with_hash(self):
+        output = self.root / "export"
+        code, text = self.run_cli(
+            ["export", "--run", self.record.run_id, "--task", "T01", "--out", str(output), "--runs-dir", str(self.store.root)]
+        )
+        self.assertEqual(code, 0, text)
+        self.assertTrue((output / "T01.md").is_file())
+        self.assertIn("contract_hash", (output / "T01.json").read_text(encoding="utf-8"))
+
+    def test_eval_compare_prints_side_by_side_metrics(self):
+        second = self.store.create("需求", "https://example.com/v1", "model-b")
+        for record in (self.record, second):
+            (self.store.root / record.run_id / "metrics.json").write_text(
+                json.dumps({"model_id": record.model, "tasks": []}), encoding="utf-8"
+            )
+        code, output = self.run_cli(
+            ["eval", "compare", "--run", self.record.run_id, "--run", second.run_id, "--runs-dir", str(self.store.root)]
+        )
+        self.assertEqual(code, 0, output)
+        self.assertIn("same_requirement", output)
+
     def test_patch_show_prints_saved_patch(self):
         self.store.save_patch(self.record.run_id, "T01", b"diff --git a/a b/a\n")
         code, output = self.run_cli(
