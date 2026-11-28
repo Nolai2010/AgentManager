@@ -66,7 +66,10 @@ class WebsiteTests(unittest.TestCase):
         self.assertEqual(parser.language, "zh-CN")
         self.assertEqual(parser.external_assets, [])
         self.assertTrue({"workflow", "modes", "privacy", "roadmap"}.issubset(parser.ids))
-        for phrase in ("AgentManager", "STRICT_SCHEMA", "JSON_SCHEMA", "VALIDATOR_RETRY", "API Key", "第二阶段"):
+        for phrase in (
+            "AgentManager", "STRICT_SCHEMA", "JSON_SCHEMA", "VALIDATOR_RETRY", "API Key",
+            "让 AI 生成的开发计划，在执行中被证明可靠", "不依赖 Agent Hooks", "keep_on_failure",
+        ):
             self.assertIn(phrase, text)
         self.assertIn("https://github.com/Nolai2010/AgentManager", parser.links)
 
