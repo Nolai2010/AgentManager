@@ -6,7 +6,7 @@
 
 ## 中文
 
-目标：把软件需求转成可验收规格与 3–8 个原子任务。
+目标：把软件需求转成可验收规格与 3–8 个原子任务，并通过隔离执行、证据审计和人工验收形成质量反馈闭环。
 
 结构：`src/agentmanager/` 源码，`skills/` 规则，`schemas/` 生成 schema，`tests/` 测试，`eval/` 评测，`official-website/` 双语官网。
 
@@ -21,6 +21,8 @@ python -m unittest discover -s tests
 python -m agentmanager eval run
 python -m agentmanager run --spec runs/<id>/spec.json --repo . --adapter fake
 python -m agentmanager worktree list --repo .
+python -m agentmanager worktree clean --all --repo .
+python -m agentmanager patch show --run <id> --task T01
 python -m agentmanager merge --run <id> --repo .
 python -m agentmanager eval compare --run <id-a> --run <id-b>
 python -m agentmanager export --run <id> --task T01 --out task-export
@@ -42,7 +44,7 @@ pyinstaller --clean AgentManager.spec
 
 ## English
 
-Goal: turn software requirements into acceptance-ready specifications and 3–8 atomic tasks.
+Goal: turn software requirements into acceptance-ready specifications and 3–8 atomic tasks, then close the quality loop through isolated execution, evidence audits, and human acceptance.
 
 Structure: `src/agentmanager/` source code, `skills/` rules, `schemas/` generated schemas, `tests/` tests, `eval/` evaluations, and `official-website/` the bilingual website.
 
@@ -57,6 +59,8 @@ python -m unittest discover -s tests
 python -m agentmanager eval run
 python -m agentmanager run --spec runs/<id>/spec.json --repo . --adapter fake
 python -m agentmanager worktree list --repo .
+python -m agentmanager worktree clean --all --repo .
+python -m agentmanager patch show --run <id> --task T01
 python -m agentmanager merge --run <id> --repo .
 python -m agentmanager eval compare --run <id-a> --run <id-b>
 python -m agentmanager export --run <id> --task T01 --out task-export
