@@ -107,6 +107,8 @@ class ProbeResult(ContractModel):
     json_schema_supported: bool
     strict_supported: bool
     evidence: str = Field(min_length=1, max_length=500)
+    probe_calls: int = Field(default=0, ge=0, le=2)
+    usage: TokenUsage = Field(default_factory=TokenUsage)
 
 
 def planning_json_schema() -> dict:
