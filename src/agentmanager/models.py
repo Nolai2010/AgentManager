@@ -98,6 +98,29 @@ class PlanningResult(ContractModel):
 
 TaskExecutionStatus = Literal["pending", "running", "done", "failed", "conflict"]
 RuntimeErrorKind = Literal["auth", "rate_limit", "timeout", "scope_violation", "unknown"]
+ValidationStatus = Literal["NOT_RUN", "FAILED", "PASSED", "ERROR"]
+
+
+class AuditRecord(ContractModel):
+    task_id: str
+    path: str
+    base_head: str
+    pre_clean: bool
+    pre_staged_diff: list[str] = Field(default_factory=list)
+    pre_unstaged_diff: list[str] = Field(default_factory=list)
+    staged_diff: list[str] = Field(default_factory=list)
+    unstaged_diff: list[str] = Field(default_factory=list)
+    added: list[str] = Field(default_factory=list)
+    deleted: list[str] = Field(default_factory=list)
+    renamed: list[str] = Field(default_factory=list)
+    untracked: list[str] = Field(default_factory=list)
+    submodule_changes: list[str] = Field(default_factory=list)
+    changed_files: list[str] = Field(default_factory=list)
+    declared_scope: list[str]
+    glob_matches: dict[str, bool]
+    contract_hash: str
+    created_at: str
+    tool_versions: dict[str, str]
 
 
 class TaskExecution(ContractModel):
@@ -114,6 +137,13 @@ class TaskExecution(ContractModel):
     duration_ms: int | None = Field(default=None, ge=0)
     started_at: str | None = None
     finished_at: str | None = None
+    validation_status: ValidationStatus = "NOT_RUN"
+    scope_drift: bool = False
+    scope_violation_files: list[str] = Field(default_factory=list)
+    structural_drift: bool = False
+    intent_review_required: bool = False
+    audit_path: str | None = None
+    metrics_path: str | None = None
 
 
 class ExecutionRecord(ContractModel):
