@@ -92,6 +92,12 @@ class ValidatorTests(unittest.TestCase):
         self.assertEqual(before, 0.0)
         self.assertGreater(after, before)
 
+    def test_schema_error_feedback_uses_array_index_path(self):
+        payload = ready_payload()
+        del payload["tasks"][0]["goal"]
+        report, _ = validate_planning_payload(payload)
+        self.assertEqual(report.issues[0].path, "$.tasks[0].goal")
+
     def test_error_feedback_contains_path_and_message(self):
         payload = ready_payload()
         payload["tasks"][0]["depends_on"] = ["T08"]

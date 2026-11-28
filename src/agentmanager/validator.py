@@ -25,7 +25,7 @@ def _path(parts: tuple[Any, ...]) -> str:
         return "$"
     result = "$"
     for part in parts:
-        result += f".{part}" if isinstance(part, int) else f".{part}"
+        result += f"[{part}]" if isinstance(part, int) else f".{part}"
     return result
 
 
