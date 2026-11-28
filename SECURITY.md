@@ -40,6 +40,14 @@ Pydantic 是 schema 的唯一来源，生成文件不手工修改。所有模型
 
 严格模式探测是实际请求结果，不构成供应商永久支持承诺。若服务后来拒绝格式或返回不合规内容，程序仍会进行本地校验并最多重试两次。
 
+### CLI 调用隔离
+
+- Claude Code 与 Codex 子进程不继承环境代理，只接收系统运行变量和显式传入的 Base URL/API Key。
+- `HOME`、`USERPROFILE`、`CLAUDE_CONFIG_DIR`、`CODEX_HOME`、`TEMP`、`TMP` 指向临时空目录。
+- 不读取 `~/.claude`、`~/.codex` 或其他 Agent 的全局配置；allowedTools 只从任务 `write_scope` 推导。
+- 所有调用都有超时；超时会终止进程树。结构化结果中的 `is_error` 或错误事件即使退出码为 0 也判失败。
+- `validation` 命令默认不执行；只有用户显式开启后才在限定 cwd 中运行。
+
 ### 已知限制
 
 - DNS 由操作系统解析；恶意修改本机 DNS 或 hosts 不在本程序防护范围内。
@@ -88,6 +96,14 @@ A custom model service receives your requirement text. Do not send requirements 
 Pydantic is the single source of truth for schemas, and generated files are not edited by hand. Extra fields are forbidden on every model, and enums such as status and priority use `Literal`.
 
 Strict-mode probing reflects an actual request, not a permanent vendor guarantee. If a service later rejects the format or returns noncompliant content, AgentManager still validates locally and retries at most twice.
+
+### CLI invocation isolation
+
+- Claude Code and Codex subprocesses do not inherit proxy variables. They receive only required system variables and the explicitly supplied Base URL/API Key.
+- `HOME`, `USERPROFILE`, `CLAUDE_CONFIG_DIR`, `CODEX_HOME`, `TEMP`, and `TMP` point to empty temporary directories.
+- The adapters never read `~/.claude`, `~/.codex`, or other agents' global configuration. Allowed tools are derived only from the task `write_scope`.
+- Every invocation has a timeout that terminates the process tree. Structured `is_error` values or error events fail the task even when the exit code is 0.
+- `validation` commands are disabled by default and run in a constrained cwd only after explicit opt-in.
 
 ### Known limitations
 
