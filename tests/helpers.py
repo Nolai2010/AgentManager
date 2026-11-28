@@ -22,7 +22,7 @@ def make_task(task_id="T01", depends_on=None):
 
 
 def ready_payload():
-    return {
+    payload = {
         "schema_version": "1.0",
         "status": "ready",
         "spec": {
@@ -43,6 +43,13 @@ def ready_payload():
             make_task("T03", ["T02"]),
         ],
     }
+    payload["tasks"][0]["goal"] = "复现并定位空输入崩溃"
+    payload["tasks"][0]["requirement_ids"] = ["R01"]
+    payload["tasks"][1]["goal"] = "修复空输入处理逻辑"
+    payload["tasks"][1]["requirement_ids"] = ["R02"]
+    payload["tasks"][2]["goal"] = "补充空输入回归测试"
+    payload["tasks"][2]["requirement_ids"] = ["R03"]
+    return payload
 
 
 def clarification_payload():
