@@ -67,6 +67,10 @@ AgentManager 不依赖 Agent Hooks 实现越界检测；通过独立 Worktree、
 - DPAPI 只保护当前 Windows 用户下的本地密钥文件，不能防御已经控制该账户的恶意程序。
 - 第一阶段仅支持 OpenAI-compatible Chat Completions；仅提供 Responses API 的服务不在当前范围内。
 - token 成本依赖服务返回的 usage 和用户填写的单价；缺失数据明确记为 `unknown`。
+- Git 审计能发现主仓库和任务 worktree 内的变化，但不能观察 Agent 直接写入其他兄弟目录或系统路径的行为；本阶段不是 OS 沙箱。
+- patch 正文会脱敏已知密钥的原文、分片、URL 编码和 base64 形式，但实际文件名、未知二进制编码或加密内容中的密钥不在保证范围内。
+- 日志每行添加任务与流前缀，降低换行伪造风险；不能防止模型在单行内伪造语义内容。
+- patch 默认上限为 10 MiB，Agent 调用默认超时为 900 秒；超时或超限任务失败并保留现场。
 
 ### 报告问题
 
@@ -137,6 +141,10 @@ The main workspace remains read-only throughout execution. All agent changes sta
 - DPAPI protects a local secret file for the current Windows user only. It cannot defend against malware that already controls that account.
 - Phase 1 supports OpenAI-compatible Chat Completions only. Services that expose only the Responses API are out of scope.
 - Token cost depends on provider-reported usage and prices entered by the user. Missing data is explicitly recorded as `unknown`.
+- Git auditing can detect changes in the main repository and task worktree, but cannot observe an agent writing directly to other sibling directories or system paths. This phase is not an OS sandbox.
+- Patch contents redact known secrets in plain, split, URL-encoded, and base64 forms. Secrets in actual filenames, unknown binary encodings, or encrypted content are outside the guarantee.
+- Log lines carry task and stream prefixes to reduce newline-forgery risk; semantic forgery within a single line is not prevented.
+- Patches are capped at 10 MiB by default and agent calls time out after 900 seconds by default. Timeout or oversize failures preserve the scene.
 
 ### Reporting issues
 
