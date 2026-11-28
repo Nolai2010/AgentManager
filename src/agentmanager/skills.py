@@ -1,4 +1,5 @@
 import re
+import sys
 from pathlib import Path
 
 import yaml
@@ -17,7 +18,8 @@ class SkillMetadata(BaseModel):
 
 
 def default_skills_root() -> Path:
-    return Path(__file__).resolve().parents[2] / "skills"
+    bundle = getattr(sys, "_MEIPASS", None)
+    return Path(bundle) / "skills" if bundle else Path(__file__).resolve().parents[2] / "skills"
 
 
 def _frontmatter(path: Path) -> tuple[dict, list[str]]:
