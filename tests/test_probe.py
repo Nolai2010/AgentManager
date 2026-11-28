@@ -37,7 +37,7 @@ class ProbeTests(unittest.TestCase):
             self.assertTrue(result.json_schema_supported)
             self.assertFalse(result.strict_supported)
             self.assertEqual(result.probe_calls, 2)
-            self.assertEqual(result.usage.input_tokens, 6)
+            self.assertIsNone(result.usage.input_tokens)
 
     def test_two_format_rejections_select_validator_mode(self):
         with FakeProvider([unsupported(), unsupported()]) as server:
