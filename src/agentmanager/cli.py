@@ -10,7 +10,8 @@ from .adapters.base import AgentAdapterConfig
 from .merger import merge_run
 from .models import PlanningResult
 from .planner import PlanningFailed, plan_requirement
-from .eval import run_eval
+from .eval import compare_runs, run_eval
+from .export import export_tasks
 from .provider import ProviderSettings, redact_secrets
 from .schema import check_schema, write_schema
 from .secrets import SecretStoreError
@@ -57,6 +58,15 @@ def build_parser() -> argparse.ArgumentParser:
     eval_run.add_argument("--input-price", type=float, help="每百万输入 token 价格")
     eval_run.add_argument("--output-price", type=float, help="每百万输出 token 价格")
     eval_run.add_argument("--settings-file", type=Path, help="本机设置文件路径")
+    eval_compare = eval_commands.add_parser("compare", help="并排比较同一需求的两个 run")
+    eval_compare.add_argument("--run", action="append", required=True)
+    eval_compare.add_argument("--runs-dir", type=Path, default=Path("runs"))
+
+    export = commands.add_parser("export", help="导出可直接交给 Agent CLI 的任务契约")
+    export.add_argument("--run", required=True, dest="run_id")
+    export.add_argument("--task", dest="task_id")
+    export.add_argument("--out", type=Path, required=True)
+    export.add_argument("--runs-dir", type=Path, default=Path("runs"))
 
     execution = commands.add_parser("run", help="在独立 worktree 中执行任务契约")
     execution.add_argument("--spec", type=Path, required=True, help="spec.json 路径")
@@ -64,6 +74,10 @@ def build_parser() -> argparse.ArgumentParser:
     execution.add_argument("--adapter", choices=["fake", "claude", "codex", "qoder"], default="fake")
     execution.add_argument("--concurrency", type=int, default=4)
     execution.add_argument("--timeout", type=int, default=900)
+    execution.add_argument("--model-id", default="unknown")
+    execution.add_argument("--model-version", default="unknown")
+    execution.add_argument("--provider-mode", choices=["STRICT_SCHEMA", "JSON_SCHEMA", "VALIDATOR_RETRY"])
+    execution.add_argument("--task-type", default="other")
     execution.add_argument("--api-key-env", default="AGENTMANAGER_API_KEY")
     execution.add_argument("--settings-file", type=Path)
     execution.add_argument("--runs-dir", type=Path, default=Path("runs"))
@@ -194,6 +208,39 @@ def _eval(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def _eval_compare(arguments) -> int:
+    if len(arguments.run) != 2:
+        print("eval compare 需要两个 --run", file=sys.stderr)
+        return 2
+    try:
+        comparison = compare_runs(arguments.runs_dir, arguments.run[0], arguments.run[1])
+    except (OSError, ValueError) as error:
+        print(f"比较失败：{error}", file=sys.stderr)
+        return 1
+    print(json.dumps(comparison, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _export(arguments) -> int:
+    store = RunStore(arguments.runs_dir)
+    try:
+        record = store.load_run(arguments.run_id)
+        if record.result is None:
+            raise ValueError("run 没有规划结果")
+        tasks = record.result.tasks
+        if arguments.task_id:
+            tasks = [task for task in tasks if task.id == arguments.task_id]
+            if not tasks:
+                raise ValueError("未找到指定任务")
+        for task in tasks:
+            export_tasks(task, arguments.out)
+    except (OSError, ValueError) as error:
+        print(f"导出失败：{error}", file=sys.stderr)
+        return 1
+    print(f"已导出到 {arguments.out}")
+    return 0
+
+
 def _execution_adapter(arguments):
     if arguments.adapter == "fake":
         return get_adapter("fake"), []
@@ -226,6 +273,10 @@ def _run(arguments) -> int:
             concurrency=arguments.concurrency,
             timeout=arguments.timeout,
             secrets=secrets,
+            model_id=arguments.model_id,
+            model_version=arguments.model_version,
+            provider_mode=arguments.provider_mode,
+            task_type=arguments.task_type,
         )
     except (OSError, ValueError, SettingsError, SecretStoreError) as error:
         print(redact_secrets(f"执行失败：{error}", [os.environ.get(arguments.api_key_env, "")]), file=sys.stderr)
@@ -335,7 +386,9 @@ def main(argv: list[str] | None = None) -> int:
     if arguments.command == "plan":
         return _plan(arguments)
     if arguments.command == "eval":
-        return _eval(arguments)
+        return _eval_compare(arguments) if arguments.eval_command == "compare" else _eval(arguments)
+    if arguments.command == "export":
+        return _export(arguments)
     if arguments.command == "run":
         return _run(arguments)
     if arguments.command == "worktree":
