@@ -1,7 +1,8 @@
+import base64
 import json
 import re
 from typing import Literal
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import quote, urlsplit, urlunsplit
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
@@ -83,13 +84,30 @@ class OriginGuardTransport(httpx.BaseTransport):
         self._transport.close()
 
 
+def _secret_variants(secret: str) -> list[str]:
+    variants = [secret, quote(secret, safe=""), base64.b64encode(secret.encode("utf-8")).decode("ascii")]
+    return list(dict.fromkeys(variants))
+
+
 def redact_secrets(text: str, secrets: list[str]) -> str:
     redacted = text
     for secret in sorted((item for item in secrets if item), key=len, reverse=True):
-        redacted = redacted.replace(secret, "[REDACTED]")
+        for variant in _secret_variants(secret):
+            redacted = redacted.replace(variant, "[REDACTED]")
         if len(secret) >= 8:
             pattern = r"\s*".join(re.escape(char) for char in secret)
             redacted = re.sub(pattern, "[REDACTED]", redacted)
+    return redacted
+
+
+def redact_bytes(payload: bytes, secrets: list[str]) -> bytes:
+    redacted = payload
+    for secret in sorted((item for item in secrets if item), key=len, reverse=True):
+        for variant in _secret_variants(secret):
+            redacted = redacted.replace(variant.encode("utf-8"), b"[REDACTED]")
+        if len(secret) >= 8:
+            pattern = rb"\s*".join(re.escape(bytes([char])) for char in secret.encode("utf-8"))
+            redacted = re.sub(pattern, b"[REDACTED]", redacted)
     return redacted
 
 
