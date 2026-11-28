@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="AgentManager 智能体协调器：在本机把软件需求转成可验收的规格与任务契约。自带模型接口，不读取其他 Agent 配置。">
+  <meta name="description" content="AgentManager 是本地优先、模型无关的 AI 软件开发规划—执行—验收工作台。通过隔离执行、证据审计和人工验收，让 AI 生成的开发计划变得可验证。">
   <meta name="theme-color" content="#111510">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
-  <title>AgentManager — 把需求变成工程契约</title>
+  <title>AgentManager — 让 AI 生成的开发计划，在执行中被证明可靠</title>
   <style>
     @font-face {
       font-family: "AgentManager Chinese";
@@ -387,6 +387,11 @@
       line-height: 1.12;
       letter-spacing: -0.05em;
     }
+    .privacy-promise {
+      margin: 22px 0 0;
+      font-size: 15px;
+      line-height: 1.8;
+    }
     .privacy-list { margin: 0; padding: 38px 46px; list-style: none; }
     .privacy-list li {
       display: grid;
@@ -542,9 +547,9 @@
     <section class="hero" aria-labelledby="hero-title">
       <div class="shell hero-grid">
         <div class="hero-copy">
-          <p class="eyebrow">LOCAL FIRST / CONTRACT BEFORE EXECUTION</p>
-          <h1 id="hero-title">把一句需求，<br>变成<em>工程契约。</em></h1>
-          <p class="hero-intro">AgentManager 是 Windows 本机规划工具。接入你自己的模型接口，把软件需求整理成可编辑、可校验、可跨会话恢复的规格与原子任务。</p>
+          <p class="eyebrow">PLAN / EXECUTE / AUDIT / ACCEPT / IMPROVE</p>
+          <h1 id="hero-title">让 AI 生成的开发计划，<br>在<em>执行中被证明可靠。</em></h1>
+          <p class="hero-intro">AgentManager 是本地优先、模型无关的 AI 软件开发规划—执行—验收工作台。接入你自己的模型接口，把需求变成可审计的任务执行与人工验收证据。</p>
           <div class="hero-actions">
             <a class="button button-acid" href="https://github.com/Nolai2010/AgentManager">获取 AgentManager <span aria-hidden="true">→</span></a>
             <a class="button button-ghost" href="#workflow">看看它如何工作</a>
@@ -657,6 +662,8 @@
           <div class="privacy-title">
             <p class="eyebrow">03 / TRUST BOUNDARY</p>
             <h2 id="privacy-title">出站只有<br>你指定的地方。</h2>
+            <p class="privacy-promise">AgentManager 不依赖 Agent Hooks 实现越界检测；通过独立 Worktree、执行前后 Git 状态审计和合并门禁，将未经验证的修改阻止在主工作区之外。</p>
+            <p class="privacy-promise">主工作区在整个执行阶段保持只读。所有 Agent 改动只发生在任务专属 Worktree 内；越界改动随该 Worktree 一并保留或丢弃，主工作区从未被污染，因此不存在“恢复主工作区”这一步。失败现场按 keep_on_failure 保留，由用户手动清理 Worktree。</p>
           </div>
           <ul class="privacy-list">
             <li><span>01</span><div><strong>不读取其他 Agent 的配置</strong><p>不扫描、不解析、不上传本机已安装 Agent 的配置与凭据。</p></div></li>
@@ -675,18 +682,18 @@
             <p class="eyebrow">04 / ROADMAP</p>
             <h2 id="roadmap-title">边界写清楚，<br>下一步才可靠。</h2>
           </div>
-          <p>当前版本专注一件事：把规划做扎实。第二阶段的执行、隔离和合并尚未实现，也不会以“顺手增强”的方式混进第一阶段。</p>
+          <p>当前版本覆盖规划、隔离执行、证据审计与人工验收。自动语义合并、执行期越权禁止和失败自动恢复不在本阶段范围内。</p>
         </div>
         <div class="roadmap-list">
           <article class="roadmap-row">
             <span class="roadmap-phase">PHASE / 01</span>
             <div><h3>需求规划与验收契约</h3><p>本机桌面程序、版本化 Skill、可复跑 eval、结构化输出探测与本地 run。</p></div>
-            <span class="roadmap-status current">当前范围</span>
+            <span class="roadmap-status current">已实现</span>
           </article>
           <article class="roadmap-row">
             <span class="roadmap-phase">PHASE / 02</span>
             <div><h3>受控执行与工作区隔离</h3><p>按任务和目录最小授权，探索 Agent CLI 启动、worktree 与文件隔离。</p></div>
-            <span class="roadmap-status future">尚未实现</span>
+            <span class="roadmap-status current">当前阶段</span>
           </article>
           <article class="roadmap-row">
             <span class="roadmap-phase">PHASE / 03</span>
@@ -710,7 +717,7 @@
 
   <footer class="site-footer">
     <div class="shell footer-inner">
-      <span>AgentManager / 智能体协调器 / 本机优先，契约先行。</span>
+      <span>AgentManager / 规划—执行—验收工作台 / 本地优先，模型无关。</span>
       <a href="https://github.com/Nolai2010/AgentManager">GITHUB / NOLAI2010 / AGENTMANAGER</a>
     </div>
   </footer>
@@ -724,10 +731,10 @@
       "隐私边界": "Privacy boundary",
       "路线图": "Roadmap",
       "查看源码 ↗": "View source ↗",
-      "把一句需求，": "Turn one requirement",
-      "变成": "into ",
-      "工程契约。": "an engineering contract.",
-      "AgentManager 是 Windows 本机规划工具。接入你自己的模型接口，把软件需求整理成可编辑、可校验、可跨会话恢复的规格与原子任务。": "AgentManager is a local Windows planning tool. Bring your own model endpoint and turn software requirements into editable, verifiable specifications and atomic tasks that survive across sessions.",
+      "让 AI 生成的开发计划，": "Prove AI-generated development plans",
+      "在": "reliable ",
+      "执行中被证明可靠。": "through execution.",
+      "AgentManager 是本地优先、模型无关的 AI 软件开发规划—执行—验收工作台。接入你自己的模型接口，把需求变成可审计的任务执行与人工验收证据。": "AgentManager is a local-first, model-agnostic AI software development planning, execution, and acceptance workbench. Bring your own model endpoint and turn requirements into auditable execution evidence and human acceptance decisions.",
       "获取 AgentManager": "Get AgentManager",
       "看看它如何工作": "See how it works",
       "WINDOWS · PYTHON 3.11–3.14 · V0.1.0 · 无账号 / 无遥测": "WINDOWS · PYTHON 3.11–3.14 · V0.1.0 · NO ACCOUNT / NO TELEMETRY",
@@ -762,6 +769,8 @@
       "认证失败、限流、网络错误不会被伪装成“不支持结构化输出”。缺少 token 用量时，成本记录为 unknown，不伪造为零。": "Authentication failures, rate limits, and network errors are never disguised as unsupported structured output. Missing token usage is recorded as unknown, never fabricated as zero.",
       "出站只有": "Outbound traffic goes",
       "你指定的地方。": "only where you specify.",
+      "AgentManager 不依赖 Agent Hooks 实现越界检测；通过独立 Worktree、执行前后 Git 状态审计和合并门禁，将未经验证的修改阻止在主工作区之外。": "AgentManager does not rely on agent hooks for scope-drift detection. Independent worktrees, pre/post Git-state audits, and a merge gate keep unverified changes outside the main workspace.",
+      "主工作区在整个执行阶段保持只读。所有 Agent 改动只发生在任务专属 Worktree 内；越界改动随该 Worktree 一并保留或丢弃，主工作区从未被污染，因此不存在“恢复主工作区”这一步。失败现场按 keep_on_failure 保留，由用户手动清理 Worktree。": "The main workspace remains read-only throughout execution. All agent changes stay in task-specific worktrees; out-of-scope changes are kept or discarded with that worktree. The main workspace is never polluted, so there is no restore step. Failure scenes use keep_on_failure and users clean up worktrees manually.",
       "不读取其他 Agent 的配置": "No other agent configuration is read",
       "不扫描、不解析、不上传本机已安装 Agent 的配置与凭据。": "Installed agents' configuration and credentials are never scanned, parsed, or uploaded.",
       "拒绝重定向与环境代理": "Redirects and environment proxies are blocked",
@@ -772,10 +781,11 @@
       "validation 只是任务契约。第一阶段没有全局 YOLO，也不会启动 Agent CLI。": "Validation commands are task contracts only. Phase 1 has no global YOLO switch and never starts an agent CLI.",
       "边界写清楚，": "Clear boundaries make",
       "下一步才可靠。": "the next step reliable.",
-      "当前版本专注一件事：把规划做扎实。第二阶段的执行、隔离和合并尚未实现，也不会以“顺手增强”的方式混进第一阶段。": "This version focuses on one thing: solid planning. Phase 2 execution, isolation, and merging are not implemented and will not be slipped into Phase 1 as incidental enhancements.",
+      "当前版本覆盖规划、隔离执行、证据审计与人工验收。自动语义合并、执行期越权禁止和失败自动恢复不在本阶段范围内。": "This version covers planning, isolated execution, evidence audit, and human acceptance. Automatic semantic merging, execution-time write prevention, and automatic failure recovery are outside this phase.",
       "需求规划与验收契约": "Requirement planning and acceptance contracts",
       "本机桌面程序、版本化 Skill、可复跑 eval、结构化输出探测与本地 run。": "Local desktop app, versioned Skills, reproducible eval, structured-output probing, and local runs.",
-      "当前范围": "Current scope",
+      "已实现": "Implemented",
+      "当前阶段": "Current phase",
       "受控执行与工作区隔离": "Controlled execution and workspace isolation",
       "按任务和目录最小授权，探索 Agent CLI 启动、worktree 与文件隔离。": "Explore agent CLI execution, worktrees, and file isolation with least privilege per task and directory.",
       "尚未实现": "Not implemented",
@@ -783,7 +793,7 @@
       "独立复核、受控合并、插件能力与更多桌面场景。": "Independent review, controlled merging, plugin capabilities, and more desktop scenarios.",
       "从一条真实需求开始。": "Start with a real requirement.",
       "安装说明、测试命令、安全边界和已知限制都在仓库 README 与 SECURITY.md。": "Installation instructions, test commands, security boundaries, and known limitations live in the repository README and SECURITY.md.",
-      "AgentManager / 智能体协调器 / 本机优先，契约先行。": "AgentManager / AGENT COORDINATOR / LOCAL FIRST, CONTRACT BEFORE EXECUTION."
+      "AgentManager / 规划—执行—验收工作台 / 本地优先，模型无关。": "AgentManager / PLANNING—EXECUTION—ACCEPTANCE WORKBENCH / LOCAL FIRST, MODEL AGNOSTIC."
     };
     const ariaTranslations = {
       "AgentManager 首页": "AgentManager home",
@@ -792,12 +802,12 @@
       "菜单": "Menu"
     };
     const titles = {
-      zh: "AgentManager — 把需求变成工程契约",
-      en: "AgentManager — Turn requirements into engineering contracts"
+      zh: "AgentManager — 让 AI 生成的开发计划，在执行中被证明可靠",
+      en: "AgentManager — Prove AI-generated development plans reliable through execution"
     };
     const descriptions = {
-      zh: "AgentManager 智能体协调器：在本机把软件需求转成可验收的规格与任务契约。自带模型接口，不读取其他 Agent 配置。",
-      en: "AgentManager turns software requirements into verifiable specifications and task contracts on your machine. Bring your own model endpoint; never read other agents' configuration."
+      zh: "AgentManager 是本地优先、模型无关的 AI 软件开发规划—执行—验收工作台。通过隔离执行、证据审计和人工验收，让 AI 生成的开发计划变得可验证。",
+      en: "AgentManager is a local-first, model-agnostic AI software development planning, execution, and acceptance workbench. Isolated execution, evidence audits, and human acceptance make AI-generated plans verifiable."
     };
     const originalText = new Map();
     const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
