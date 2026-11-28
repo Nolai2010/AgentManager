@@ -159,6 +159,44 @@ class ProviderTests(unittest.TestCase):
         self.assertEqual(redact_secrets("a secret-key b", ["secret-key"]), "a [REDACTED] b")
         self.assertEqual(redact_secrets("{}", ["secret-key"]), "{}")
 
+    def test_redaction_handles_split_secrets_and_tracebacks(self):
+        secret = "sk-split-secret"
+        stack = f"Traceback:\n  value = '{secret[:5]} {secret[5:]}'\nRuntimeError: {secret}"
+        redacted = redact_secrets(stack, [secret])
+        self.assertNotIn(secret[:5], redacted)
+        self.assertNotIn(secret[5:], redacted)
+        self.assertIn("[REDACTED]", redacted)
+
+    def test_provider_compatibility_matrix(self):
+        cases = [
+            (200, response_payload('{"ok":'), "invalid_response"),
+            (200, response_payload(""), "invalid_response"),
+            (200, {"choices": [{"message": {"content": '{"ok": true}'}}]}, None),
+            (200, response_payload('{"nested": [1, {"x": true}]}', usage=None), None),
+            (403, {"error": {"message": "forbidden"}}, "authentication"),
+            (429, {"error": {"message": "slow down"}}, "rate_limit"),
+        ]
+        for status, payload, expected in cases:
+            with self.subTest(status=status, payload=payload):
+                with FakeProvider([(status, payload)]) as server:
+                    with ProviderClient(self.settings(server.base_url)) as client:
+                        if expected is None:
+                            result = client.complete([], "STRICT_SCHEMA", {})
+                            self.assertIsInstance(result.parsed, dict)
+                            if "usage" not in payload:
+                                self.assertIsNone(result.usage.input_tokens)
+                        else:
+                            with self.assertRaises(ProviderError) as caught:
+                                client.complete([], "STRICT_SCHEMA", {})
+                            self.assertEqual(caught.exception.kind, expected)
+
+    def test_provider_timeout_is_network_error(self):
+        with ProviderClient(self.settings("http://127.0.0.1:1/v1")) as client:
+            with patch.object(client._http, "post", side_effect=httpx.ReadTimeout("timeout")):
+                with self.assertRaises(ProviderError) as caught:
+                    client.complete([], "STRICT_SCHEMA", {})
+        self.assertEqual(caught.exception.kind, "network")
+
 
 if __name__ == "__main__":
     unittest.main()
