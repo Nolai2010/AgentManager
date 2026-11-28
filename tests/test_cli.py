@@ -121,6 +121,54 @@ class CliTests(unittest.TestCase):
             self.assertIn("authentication", output)
             self.assertEqual(len(list(Path(directory).glob("*/run.json"))), 1)
 
+    def test_eval_run_writes_csv_and_summary(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            suite = root / "suite.json"
+            suite.write_text(
+                json.dumps(
+                    {
+                        "schema_version": "1.0",
+                        "name": "CLI 测试集",
+                        "review_guide": [],
+                        "cases": [
+                            {
+                                "id": "E01",
+                                "category": "bugfix",
+                                "request": "修复空输入",
+                                "expected_status": "ready",
+                                "required_terms": [],
+                                "review_notes": "",
+                            }
+                        ],
+                    },
+                    ensure_ascii=False,
+                ),
+                encoding="utf-8",
+            )
+            with FakeProvider([(200, probe_response()), (200, model_response(ready_payload()))]) as server:
+                code, output = self.run_cli(
+                    [
+                        "eval",
+                        "run",
+                        "--suite",
+                        str(suite),
+                        "--out",
+                        str(root / "results"),
+                        "--base-url",
+                        server.base_url,
+                        "--model",
+                        "test-model",
+                        "--settings-file",
+                        str(root / "settings.json"),
+                    ],
+                    {"AGENTMANAGER_API_KEY": "sk-cli-secret"},
+                )
+            self.assertEqual(code, 0, output)
+            self.assertIn("first_pass_rate", output)
+            self.assertTrue((root / "results" / "results.csv").is_file())
+            self.assertTrue((root / "results" / "summary.json").is_file())
+
     def test_runs_list_shows_persisted_run(self):
         with tempfile.TemporaryDirectory() as directory:
             with FakeProvider([(200, probe_response()), (200, model_response(ready_payload()))]) as server:
