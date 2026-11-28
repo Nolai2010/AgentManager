@@ -9,6 +9,7 @@
 | 文档 | 作用 |
 | --- | --- |
 | [第一阶段验收标准](development/acceptance-standard.md#zh) | 第一阶段的验收口径与证据要求。 |
+| [第二阶段执行模型](development/execution-model.md#zh) | worktree、并行调度、patch 捕获与人工合并策略。 |
 | [README](../README.md#zh) | 项目介绍、安装、运行、测试与打包。 |
 | [开发约定](../AGENTS.md#zh) | 开发命令和仓库约定。 |
 | [安全说明](../SECURITY.md#zh) | 出站白名单、凭据与执行边界。 |
@@ -20,6 +21,7 @@
 | Document | Purpose |
 | --- | --- |
 | [Phase 1 acceptance standard](development/acceptance-standard.md#en) | Acceptance criteria and evidence requirements for Phase 1. |
+| [Phase 2 execution model](development/execution-model.md#en) | Worktrees, parallel scheduling, patch capture, and manual merging. |
 | [README](../README.md#en) | Project overview, installation, usage, tests, and packaging. |
 | [Development guide](../AGENTS.md#en) | Development commands and repository conventions. |
 | [Security policy](../SECURITY.md#en) | Outbound allowlist, credentials, and execution boundaries. |
