@@ -1,6 +1,12 @@
-# 安全说明
+# 安全说明 / Security Policy
 
-## 出站白名单
+[中文](#zh) · [English](#en)
+
+<a id="zh"></a>
+
+## 中文
+
+### 出站白名单
 
 AgentManager 只访问用户在界面中配置的 Base URL。
 
@@ -12,7 +18,7 @@ AgentManager 只访问用户在界面中配置的 Base URL。
 
 自定义模型服务会收到你的需求文本，因此不要把需求发送给不信任的服务。服务商自身如何保存数据不受本程序控制。
 
-## 凭据与本地文件
+### 凭据与本地文件
 
 - 不读取、不解析、不上传任何其他 AI Agent 的配置文件或凭据。
 - API Key 默认只在内存中；勾选记住后使用 Windows DPAPI 加密。
@@ -21,26 +27,75 @@ AgentManager 只访问用户在界面中配置的 Base URL。
 - 请求头不会保存；原始返回仅指模型响应正文。
 - `runs/`、`eval/results/` 和本地设置已加入 `.gitignore`，仍应在分享前检查内容。
 
-## 权限与执行边界
+### 权限与执行边界
 
 - 没有遥测、账号、云同步、数据库或自动更新。
 - 不启动 Agent CLI，不执行任务契约中的 `validation` 命令。
 - 不做 worktree、文件隔离、合并或全局 YOLO。
 - `write_scope` 和 `stop_rules` 是给人或后续执行者看的任务契约，不代表第一阶段授予了写权限。
 
-## 结构化输出
+### 结构化输出
 
 Pydantic 是 schema 的唯一来源，生成文件不手工修改。所有模型禁止额外字段，状态与优先级等枚举使用 `Literal`。
 
 严格模式探测是实际请求结果，不构成供应商永久支持承诺。若服务后来拒绝格式或返回不合规内容，程序仍会进行本地校验并最多重试两次。
 
-## 已知限制
+### 已知限制
 
 - DNS 由操作系统解析；恶意修改本机 DNS 或 hosts 不在本程序防护范围内。
 - DPAPI 只保护当前 Windows 用户下的本地密钥文件，不能防御已经控制该账户的恶意程序。
 - 第一阶段仅支持 OpenAI-compatible Chat Completions；仅提供 Responses API 的服务不在当前范围内。
 - token 成本依赖服务返回的 usage 和用户填写的单价；缺失数据明确记为 `unknown`。
 
-## 报告问题
+### 报告问题
 
 请通过仓库的 GitHub Issues 报告安全问题，不要附上 API Key、完整需求文本或包含凭据的原始返回。
+
+<a id="en"></a>
+
+## English
+
+### Outbound allowlist
+
+AgentManager accesses only the Base URL configured by the user in the interface.
+
+- Supports `http` and `https`; HTTPS is recommended. Other schemes are rejected.
+- Requests may append paths to that Base URL but cannot switch domains, ports, or schemes.
+- The Base URL must not contain user information, query parameters, or fragments.
+- The HTTP client disables redirects and environment proxies so `Location` headers or system proxies cannot bypass the allowlist.
+- No vendor endpoints are bundled and no endpoint discovery is performed.
+
+A custom model service receives your requirement text. Do not send requirements to an untrusted service. AgentManager cannot control how that service stores data.
+
+### Credentials and local files
+
+- Does not read, parse, or upload any other AI agent's configuration or credentials.
+- API Keys remain in memory by default. Selecting “Remember key” encrypts them with Windows DPAPI.
+- Settings are written only to AgentManager's own local data directory.
+- Known API Keys are removed from logs, CSV files, run files, error messages, and raw responses shown in the interface.
+- Request headers are never saved. Raw responses contain only the model response body.
+- `runs/`, `eval/results/`, and local settings are listed in `.gitignore`; inspect their contents before sharing.
+
+### Permission and execution boundary
+
+- No telemetry, accounts, cloud sync, database, or automatic updates.
+- Does not start agent CLIs or execute `validation` commands from task contracts.
+- No worktrees, file isolation, merging, or global YOLO switch.
+- `write_scope` and `stop_rules` are contracts for a human or future executor. They do not grant write permission in Phase 1.
+
+### Structured output
+
+Pydantic is the single source of truth for schemas, and generated files are not edited by hand. Extra fields are forbidden on every model, and enums such as status and priority use `Literal`.
+
+Strict-mode probing reflects an actual request, not a permanent vendor guarantee. If a service later rejects the format or returns noncompliant content, AgentManager still validates locally and retries at most twice.
+
+### Known limitations
+
+- DNS is resolved by the operating system. Malicious changes to local DNS or hosts files are outside AgentManager's protection.
+- DPAPI protects a local secret file for the current Windows user only. It cannot defend against malware that already controls that account.
+- Phase 1 supports OpenAI-compatible Chat Completions only. Services that expose only the Responses API are out of scope.
+- Token cost depends on provider-reported usage and prices entered by the user. Missing data is explicitly recorded as `unknown`.
+
+### Reporting issues
+
+Report security issues through the repository's GitHub Issues. Do not include API Keys, full requirement text, or raw responses containing credentials.
