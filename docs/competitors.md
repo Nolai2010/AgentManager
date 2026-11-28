@@ -17,7 +17,7 @@ This audit uses only READMEs, technical references, and locatable source at the 
 | 项目 | 仓库与审计版本 | 修改前拦截 | 执行期隔离 | 修改后审计 | 最终落地门禁 | 规划质量反馈 |
 | --- | --- | --- | --- | --- | --- | --- |
 | agent-coord / Ribbon Field | [3xC1ibR/agent-coord](https://github.com/3xC1ibR/agent-coord)，commit `cd8fd4c1ef403deb23ac5e1e40bd26fa049ac0f2`；[技术参考](https://github.com/3xC1ibR/agent-coord/blob/cd8fd4c1ef403deb23ac5e1e40bd26fa049ac0f2/docs/reference.md) | 有：结构化写入 scope 冲突检查；文档明确它不是文件系统沙箱 | 有：支持 linked worktree，但不是本审计确认的每任务强制隔离 | 未核实 | 未核实 | 未核实 |
-| dibs | 未定位到可确认的官方仓库，版本与证据均未核实 | 未核实 | 未核实 | 未核实 | 未核实 | 未核实 |
+| dibs | 本次审计未取得 dibs 可核实材料，无法确认仓库、版本或证据；共享工作区认领维度的对照结论不成立 | 未核实 | 未核实 | 未核实 | 未核实 | 未核实 |
 | Foremerge | [naw103/foremerge](https://github.com/naw103/foremerge)，commit `5e9222a411a0575e59c23e725257ecbccec663da`；[README](https://github.com/naw103/foremerge/blob/5e9222a411a0575e59c23e725257ecbccec663da/README.md) | 有，但为 advisory：语义 scope 冲突警告，不锁文件 | 有：每 Agent 独立 worktree | 有：ChangeSet fingerprint、provenance、validation attempt | 有：validation、冲突和 clean-worktree 门禁生成 accepted ref；随后仍用普通 Git/PR 集成 | 未核实：README 明确尚无公开协同性能结果 |
 | agent-semaphore | [alwh1te/agent-semaphore](https://github.com/alwh1te/agent-semaphore)，commit `ba82beb3d876f4313ee9caa192bc8f6b300ad5e5`；[README](https://github.com/alwh1te/agent-semaphore/blob/ba82beb3d876f4313ee9caa192bc8f6b300ad5e5/README.md)、[queue.py](https://github.com/alwh1te/agent-semaphore/blob/ba82beb3d876f4313ee9caa192bc8f6b300ad5e5/src/agent_semaphore/queue.py)、[radar.py](https://github.com/alwh1te/agent-semaphore/blob/ba82beb3d876f4313ee9caa192bc8f6b300ad5e5/src/agent_semaphore/radar.py) | 有：PreToolUse/pre-commit 合作式 admission control | 有：dirty worktree 快照与独立 worktree | 有：`merge-tree --write-tree` 冲突预测与快照证据 | **有：FIFO landing queue、mandatory test gate、fencing、`update-ref` CAS** | 未核实：README 的 benchmark 不等于规划质量反馈闭环 |
 | Sigbound | [surya-koritala/sigbound](https://github.com/surya-koritala/sigbound)，commit `81ceb8670e832cb4387125709e1caf24a652d9b8`；[README](https://github.com/surya-koritala/sigbound/blob/81ceb8670e832cb4387125709e1caf24a652d9b8/README.md) | 部分：file lanes 拒绝越界 Agent，但不等同于执行期 OS 禁止 | 有：每 Agent worktree | 有：run ledger 记录命令、结果与落地 SHA | 有：build/test verify、landing policy、敏感路径人工 ack | 未核实 |
@@ -42,11 +42,11 @@ agent-semaphore 的 Hook 和 pre-commit 是合作式控制；不能因此抹掉�
 
 ### 允许的结论
 
-在本次审计的指定版本和公开材料范围内，尚未确认这些项目实现了与 AgentManager 相同的“规划契约—执行后审计—人工确认—规划质量反馈”完整闭环。
+在本次审计的指定版本和公开材料范围内，尚未确认这些项目实现了与 AgentManager 相同的“规划契约—执行后审计—人工确认—规划质量反馈”完整闭环。本次审计未取得 dibs 可核实材料，共享工作区认领维度的对照结论不成立。
 
 ### 未核实清单
 
-- dibs：未定位到可确认的官方仓库。
+- dibs：本次审计未取得可核实材料，共享工作区认领维度结论不成立。
 - T3 Code：未定位到可确认的官方仓库。
 - Conductor：搜索结果与同名项目不足以确认目标。
 - ManyAgents：名称对应多个不相关仓库，未确认目标。
@@ -61,7 +61,7 @@ agent-semaphore 的 Hook 和 pre-commit 是合作式控制；不能因此抹掉�
 | Project | Repository and audited revision | Pre-write blocking | Execution isolation | Post-write audit | Final landing gate | Planning-quality feedback |
 | --- | --- | --- | --- | --- | --- | --- |
 | agent-coord / Ribbon Field | [3xC1ibR/agent-coord](https://github.com/3xC1ibR/agent-coord), commit `cd8fd4c1ef403deb23ac5e1e40bd26fa049ac0f2`; [reference](https://github.com/3xC1ibR/agent-coord/blob/cd8fd4c1ef403deb23ac5e1e40bd26fa049ac0f2/docs/reference.md) | Yes for structured-write scope conflicts; explicitly not a filesystem sandbox | Linked worktrees are supported; mandatory per-task isolation was not confirmed | Unverified | Unverified | Unverified |
-| dibs | No identifiable official repository; revision and evidence unverified | Unverified | Unverified | Unverified | Unverified | Unverified |
+| dibs | No verifiable dibs materials were obtained in this audit; repository, revision, and evidence cannot be confirmed, so the shared-workspace-claim comparison conclusion does not hold | Unverified | Unverified | Unverified | Unverified | Unverified |
 | Foremerge | [naw103/foremerge](https://github.com/naw103/foremerge), commit `5e9222a411a0575e59c23e725257ecbccec663da`; [README](https://github.com/naw103/foremerge/blob/5e9222a411a0575e59c23e725257ecbccec663da/README.md) | Advisory semantic-scope warnings; no file locks | Yes: one worktree per agent | Yes: ChangeSet fingerprints, provenance, validation attempts | Yes: validation/conflict/clean-worktree gates create an accepted ref; ordinary Git/PR still performs integration | Unverified: README states no published coordinated performance results |
 | agent-semaphore | [alwh1te/agent-semaphore](https://github.com/alwh1te/agent-semaphore), commit `ba82beb3d876f4313ee9caa192bc8f6b300ad5e5`; [README](https://github.com/alwh1te/agent-semaphore/blob/ba82beb3d876f4313ee9caa192bc8f6b300ad5e5/README.md), [queue.py](https://github.com/alwh1te/agent-semaphore/blob/ba82beb3d876f4313ee9caa192bc8f6b300ad5e5/src/agent_semaphore/queue.py), [radar.py](https://github.com/alwh1te/agent-semaphore/blob/ba82beb3d876f4313ee9caa192bc8f6b300ad5e5/src/agent_semaphore/radar.py) | Yes: cooperative PreToolUse/pre-commit admission control | Yes: dirty-worktree snapshots and separate worktrees | Yes: `merge-tree --write-tree` prediction and snapshot evidence | **Yes: FIFO landing queue, mandatory test gate, fencing, and `update-ref` CAS** | Unverified: benchmarks are not a planning-quality feedback loop |
 | Sigbound | [surya-koritala/sigbound](https://github.com/surya-koritala/sigbound), commit `81ceb8670e832cb4387125709e1caf24a652d9b8`; [README](https://github.com/surya-koritala/sigbound/blob/81ceb8670e832cb4387125709e1caf24a652d9b8/README.md) | Partial: file lanes reject straying agents; not OS-level prevention | Yes: one worktree per agent | Yes: run ledger records commands, outcomes, and landed SHA | Yes: build/test verification, landing policy, human ack for sensitive paths | Unverified |
@@ -86,11 +86,11 @@ agent-semaphore's hooks and pre-commit control are cooperative. That does not re
 
 ### Permitted conclusion
 
-Within the specified revisions and public materials audited here, we have not confirmed that these projects implement the same complete “planning contract — post-execution audit — human confirmation — planning-quality feedback” loop as AgentManager.
+Within the specified revisions and public materials audited here, we have not confirmed that these projects implement the same complete “planning contract — post-execution audit — human confirmation — planning-quality feedback” loop as AgentManager. No verifiable dibs materials were obtained in this audit, so the shared-workspace-claim comparison conclusion does not hold.
 
 ### Unverified list
 
-- dibs: no identifiable official repository.
+- dibs: no verifiable materials were obtained; the shared-workspace-claim comparison conclusion does not hold.
 - T3 Code: no identifiable official repository.
 - Conductor: search results were insufficient to identify the intended project.
 - ManyAgents: the name maps to several unrelated repositories.
