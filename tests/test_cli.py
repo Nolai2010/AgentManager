@@ -2,6 +2,8 @@ import contextlib
 import io
 import json
 import os
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -49,6 +51,20 @@ class CliTests(unittest.TestCase):
         code, output = self.run_cli(["schema", "check"])
         self.assertEqual(code, 0)
         self.assertIn("一致", output)
+
+    def test_direct_entry_script_supports_frozen_execution(self):
+        root = Path(__file__).resolve().parents[1]
+        with tempfile.TemporaryDirectory() as directory:
+            result = subprocess.run(
+                [sys.executable, str(root / "src" / "agentmanager" / "__main__.py"), "schema", "check"],
+                cwd=directory,
+                env={**os.environ, "PYTHONPATH": str(root / "src"), "PYTHONIOENCODING": "utf-8"},
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+            )
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn("schema 与 Pydantic 模型一致", result.stdout)
 
     def test_plan_reads_request_file_and_key_from_environment(self):
         with tempfile.TemporaryDirectory() as directory:
