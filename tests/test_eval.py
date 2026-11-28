@@ -5,7 +5,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from agentmanager.eval import evaluate_record, load_suite, run_eval, token_cost
+from agentmanager.eval import compare_runs, evaluate_record, load_suite, run_eval, token_cost
 from agentmanager.models import ProbeResult, TokenUsage
 from agentmanager.planner import PlanningFailed
 from agentmanager.provider import ProviderSettings
@@ -149,6 +149,26 @@ class EvalTests(unittest.TestCase):
             self.assertEqual(rows[1]["actual_status"], "ready")
             self.assertEqual(summary["first_pass_rate"], 0.5)
 
+    def test_split_secret_is_absent_from_csv_after_provider_failure(self):
+        suite_payload = {
+            "schema_version": "1.0",
+            "name": "脱敏测试",
+            "review_guide": [],
+            "cases": [
+                {"id": "E01", "category": "bugfix", "request": "修复空输入", "expected_status": "ready", "required_terms": [], "review_notes": ""}
+            ],
+        }
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            suite_path = root / "suite.json"
+            suite_path.write_text(json.dumps(suite_payload), encoding="utf-8")
+            with FakeProvider([(401, {"error": {"message": "bad sk-sp lit-secret"}})]) as server:
+                provider = ProviderSettings(base_url=server.base_url, api_key="sk-split-secret", model="test-model")
+                run_eval(suite_path, root / "out", provider, probe_result=probe())
+            csv_text = (root / "out" / "results.csv").read_text(encoding="utf-8")
+            self.assertNotIn("sk-sp", csv_text)
+            self.assertNotIn("lit-secret", csv_text)
+
     def test_rerun_preserves_manual_review_columns(self):
         suite_payload = {
             "schema_version": "1.0",
@@ -172,6 +192,21 @@ class EvalTests(unittest.TestCase):
             row = read_csv(output / "results.csv")[0]
             self.assertEqual(row["manual_minutes"], "3.5")
             self.assertEqual(row["human_passed"], "通过")
+
+    def test_compare_runs_requires_same_requirement_and_returns_all_metrics(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = RunStore(Path(directory))
+            first = store.create("同一需求", "https://example.com/v1", "model-a")
+            second = store.create("同一需求", "https://example.com/v1", "model-b")
+            for record, model in ((first, "model-a"), (second, "model-b")):
+                (Path(directory) / record.run_id / "metrics.json").write_text(
+                    json.dumps({"model_id": model, "tasks": [{"execution_pass": False}]}), encoding="utf-8"
+                )
+            comparison = compare_runs(Path(directory), first.run_id, second.run_id)
+            self.assertTrue(comparison["same_requirement"])
+            self.assertEqual(comparison["run_a"]["model_id"], "model-a")
+            self.assertEqual(comparison["run_b"]["model_id"], "model-b")
+            self.assertFalse(comparison["run_a"]["tasks"][0]["execution_pass"])
 
     def test_clarification_case_can_pass_status_check(self):
         with tempfile.TemporaryDirectory() as directory:
