@@ -1,15 +1,21 @@
 import argparse
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
+from .adapters import get_adapter
+from .adapters.base import AgentAdapterConfig
+from .merger import merge_run
+from .models import PlanningResult
 from .planner import PlanningFailed, plan_requirement
 from .eval import run_eval
 from .provider import ProviderSettings, redact_secrets
 from .schema import check_schema, write_schema
 from .secrets import SecretStoreError
 from .settings import SettingsError, SettingsStore
+from .scheduler import schedule_tasks
 from .store import RunStore
 
 
@@ -51,6 +57,37 @@ def build_parser() -> argparse.ArgumentParser:
     eval_run.add_argument("--input-price", type=float, help="每百万输入 token 价格")
     eval_run.add_argument("--output-price", type=float, help="每百万输出 token 价格")
     eval_run.add_argument("--settings-file", type=Path, help="本机设置文件路径")
+
+    execution = commands.add_parser("run", help="在独立 worktree 中执行任务契约")
+    execution.add_argument("--spec", type=Path, required=True, help="spec.json 路径")
+    execution.add_argument("--repo", type=Path, required=True, help="主仓库路径")
+    execution.add_argument("--adapter", choices=["fake", "claude", "codex", "qoder"], default="fake")
+    execution.add_argument("--concurrency", type=int, default=4)
+    execution.add_argument("--timeout", type=int, default=900)
+    execution.add_argument("--api-key-env", default="AGENTMANAGER_API_KEY")
+    execution.add_argument("--settings-file", type=Path)
+    execution.add_argument("--runs-dir", type=Path, default=Path("runs"))
+
+    worktree = commands.add_parser("worktree", help="查看或清理任务 worktree")
+    worktree_commands = worktree.add_subparsers(dest="worktree_command", required=True)
+    worktree_list = worktree_commands.add_parser("list", help="列出当前 worktree")
+    worktree_list.add_argument("--repo", type=Path, required=True)
+    worktree_clean = worktree_commands.add_parser("clean", help="清理 AgentManager 创建的 worktree")
+    worktree_clean.add_argument("--all", action="store_true", required=True)
+    worktree_clean.add_argument("--repo", type=Path, required=True)
+
+    merge = commands.add_parser("merge", help="人工触发 patch 合并")
+    merge.add_argument("--run", required=True, dest="run_id")
+    merge.add_argument("--repo", type=Path, required=True)
+    merge.add_argument("--runs-dir", type=Path, default=Path("runs"))
+    merge.add_argument("--run-validation", action="store_true")
+
+    patch = commands.add_parser("patch", help="查看已捕获的 patch")
+    patch_commands = patch.add_subparsers(dest="patch_command", required=True)
+    patch_show = patch_commands.add_parser("show", help="显示指定任务的 patch")
+    patch_show.add_argument("--run", required=True, dest="run_id")
+    patch_show.add_argument("--task", required=True, dest="task_id")
+    patch_show.add_argument("--runs-dir", type=Path, default=Path("runs"))
 
     runs = commands.add_parser("runs", help="查看或重新校验本地 run")
     run_commands = runs.add_subparsers(dest="runs_command", required=True)
@@ -157,6 +194,105 @@ def _eval(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def _execution_adapter(arguments):
+    if arguments.adapter == "fake":
+        return get_adapter("fake"), []
+    settings_store = SettingsStore(path=arguments.settings_file)
+    saved, saved_key = settings_store.load()
+    api_key = os.environ.get(arguments.api_key_env, "") or saved_key or ""
+    if not api_key:
+        raise ValueError(f"缺少 API Key：请设置 {arguments.api_key_env}")
+    environment = {}
+    if arguments.adapter == "claude":
+        environment = {"ANTHROPIC_API_KEY": api_key, "ANTHROPIC_BASE_URL": saved.base_url}
+    elif arguments.adapter == "codex":
+        environment = {"OPENAI_API_KEY": api_key, "OPENAI_BASE_URL": saved.base_url}
+    return get_adapter(arguments.adapter, AgentAdapterConfig(env=environment)), [api_key]
+
+
+def _run(arguments) -> int:
+    try:
+        planning = PlanningResult.model_validate_json(arguments.spec.read_text(encoding="utf-8"))
+        if planning.status != "ready" or not planning.tasks:
+            raise ValueError("spec 必须处于 ready 且包含任务")
+        adapter, secrets = _execution_adapter(arguments)
+        run_id = arguments.spec.parent.name
+        store = RunStore(arguments.runs_dir)
+        execution = schedule_tasks(
+            planning.tasks,
+            arguments.repo,
+            store.root / run_id,
+            adapter,
+            concurrency=arguments.concurrency,
+            timeout=arguments.timeout,
+            secrets=secrets,
+        )
+    except (OSError, ValueError, SettingsError, SecretStoreError) as error:
+        print(redact_secrets(f"执行失败：{error}", [os.environ.get(arguments.api_key_env, "")]), file=sys.stderr)
+        return 2
+    print(execution.model_dump_json(indent=2))
+    return 0 if execution.status == "completed" else 1
+
+
+def _worktree(arguments) -> int:
+    repo = arguments.repo.resolve()
+    try:
+        listed = subprocess.run(
+            ["git", "-C", str(repo), "worktree", "list", "--porcelain"],
+            check=True, capture_output=True, text=True, encoding="utf-8",
+        ).stdout
+    except subprocess.CalledProcessError as error:
+        print(f"worktree 操作失败：{error.stderr}", file=sys.stderr)
+        return 1
+    paths = [Path(line[len("worktree "):]) for line in listed.splitlines() if line.startswith("worktree ")]
+    if arguments.worktree_command == "list":
+        for path in paths:
+            print(path)
+        return 0
+    for path in paths:
+        if path.resolve() == repo or not path.name.startswith(repo.name + "-wt-"):
+            continue
+        subprocess.run(
+            ["git", "-C", str(repo), "worktree", "remove", "--force", str(path)],
+            check=False, capture_output=True, text=True, encoding="utf-8",
+        )
+        print(path)
+    return 0
+
+
+def _merge(arguments) -> int:
+    store = RunStore(arguments.runs_dir)
+    run_dir = store.root / arguments.run_id
+    try:
+        planning = PlanningResult.model_validate_json((run_dir / "spec.json").read_text(encoding="utf-8"))
+        execution = store.load_execution(arguments.run_id)
+        if execution is None:
+            raise ValueError("尚未执行任务")
+        report = merge_run(
+            arguments.repo,
+            run_dir,
+            planning.tasks,
+            execution,
+            validation_enabled=arguments.run_validation,
+        )
+    except (OSError, ValueError) as error:
+        print(f"合并失败：{error}", file=sys.stderr)
+        return 1
+    print(report.model_dump_json(indent=2))
+    return 0 if report.status == "applied" else 1
+
+
+def _patch(arguments) -> int:
+    store = RunStore(arguments.runs_dir)
+    try:
+        content = store.read_patch(arguments.run_id, arguments.task_id).decode("utf-8", errors="replace")
+    except OSError as error:
+        print(f"patch 读取失败：{error}", file=sys.stderr)
+        return 1
+    print(content, end="")
+    return 0
+
+
 def _runs(arguments: argparse.Namespace) -> int:
     store = RunStore(arguments.runs_dir)
     try:
@@ -200,6 +336,14 @@ def main(argv: list[str] | None = None) -> int:
         return _plan(arguments)
     if arguments.command == "eval":
         return _eval(arguments)
+    if arguments.command == "run":
+        return _run(arguments)
+    if arguments.command == "worktree":
+        return _worktree(arguments)
+    if arguments.command == "merge":
+        return _merge(arguments)
+    if arguments.command == "patch":
+        return _patch(arguments)
     return _runs(arguments)
 
 
