@@ -2,7 +2,8 @@ import re
 import subprocess
 from pathlib import Path
 
-from .models import ExecutionRecord, MergeConflict, MergeReport, TaskContract
+from .metrics import update_metrics
+from .models import ExecutionRecord, MergeConflict, MergeReport, TaskContract, ValidationStatus
 from .scheduler import topological_layers
 from .store import atomic_write_json
 
@@ -32,7 +33,33 @@ def _conflict_files(output: str) -> list[str]:
 def _save(repo: Path, run_dir: Path, execution: ExecutionRecord, report: MergeReport) -> MergeReport:
     atomic_write_json(run_dir / "execution.json", execution)
     atomic_write_json(run_dir / "merge_report.json", report)
+    update_metrics(run_dir, execution)
     return report
+
+
+def execute_validations(task: TaskContract, repo_path: Path) -> ValidationStatus:
+    repo = repo_path.resolve()
+    for validation in task.validation:
+        cwd = (repo / validation.cwd).resolve()
+        if not cwd.is_relative_to(repo):
+            return "ERROR"
+        try:
+            result = subprocess.run(
+                validation.command,
+                cwd=cwd,
+                shell=True,
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace",
+                timeout=300,
+                check=False,
+            )
+        except (OSError, subprocess.TimeoutExpired):
+            return "ERROR"
+        if result.returncode != validation.expected_exit_code:
+            return "FAILED"
+    return "PASSED"
 
 
 def merge_run(
@@ -55,6 +82,12 @@ def merge_run(
         state = by_id[task.id]
         if state.status != "done" or not state.patch_path:
             continue
+        if state.scope_drift or not state.audit_path or not Path(state.audit_path).is_file():
+            state.status = "failed"
+            state.error = "execution audit missing or scope check failed"
+            report.status = "failed"
+            report.error = state.error
+            return _save(repo, run_dir, execution, report)
         patch_path = Path(state.patch_path)
         checked = _git(repo, "apply", "--check", str(patch_path))
         if checked.returncode != 0:
@@ -93,29 +126,15 @@ def merge_run(
         report.applied_tasks.append(task.id)
         applied_patches.append((task.id, patch_path, set(state.files)))
         if validation_enabled:
-            for validation in task.validation:
-                cwd = (repo / validation.cwd).resolve()
-                if not cwd.is_relative_to(repo):
-                    report.status = "failed"
-                    report.error = f"{task.id} validation cwd 越界：{validation.cwd}"
-                    return _save(repo, run_dir, execution, report)
-                result = subprocess.run(
-                    validation.command,
-                    cwd=cwd,
-                    shell=True,
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    timeout=300,
-                    check=False,
-                )
-                if result.returncode != validation.expected_exit_code:
-                    state.status = "failed"
-                    state.error = f"validation failed: exit_code={result.returncode}"
-                    report.status = "failed"
-                    report.error = state.error
-                    return _save(repo, run_dir, execution, report)
+            state.validation_status = execute_validations(task, repo)
+            if state.validation_status != "PASSED":
+                state.status = "failed"
+                state.error = f"validation {state.validation_status}"
+                report.status = "failed"
+                report.error = state.error
+                return _save(repo, run_dir, execution, report)
+        else:
+            state.validation_status = "NOT_RUN"
     report.status = "applied"
     return _save(repo, run_dir, execution, report)
 
