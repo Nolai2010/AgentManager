@@ -46,6 +46,19 @@ class StoreTests(unittest.TestCase):
             record = RunStore(Path(directory)).create("需求", "https://example.com/v1", "model-a")
             self.assertNotIn("api_key", record.model_dump())
 
+    def test_save_redacts_known_secret_from_every_text_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = RunStore(Path(directory))
+            record = store.create("需求", "https://example.com/v1", "model-a")
+            report, result = validate_planning_payload(ready_payload())
+            result.spec.title = "sk-test-secret"
+            record.result = result
+            record.validation = report
+            record.raw_responses = ["sk-test-secret"]
+            store.save(record, secrets=["sk-test-secret"])
+            for path in (Path(directory) / record.run_id).iterdir():
+                self.assertNotIn("sk-test-secret", path.read_text(encoding="utf-8"), path.name)
+
     def test_list_runs_returns_saved_run(self):
         with tempfile.TemporaryDirectory() as directory:
             store = RunStore(Path(directory))
