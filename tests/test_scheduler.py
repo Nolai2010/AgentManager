@@ -90,6 +90,20 @@ class SchedulerTests(unittest.TestCase):
         self.assertEqual(execution.tasks[1].status, "done")
         self.assertTrue(Path(execution.tasks[0].worktree_path).exists())
 
+    def test_dirty_main_repository_fails_before_adapter_starts(self):
+        (self.repo / "dirty.txt").write_text("dirty", encoding="utf-8")
+        called = []
+
+        def script(contract, worktree):
+            called.append(contract.id)
+            raise AssertionError("adapter must not start")
+
+        execution = schedule_tasks([task("T01", ["T01.txt"])], self.repo, self.run_dir, FakeAdapter(script), concurrency=1)
+        self.assertEqual(called, [])
+        self.assertEqual(execution.tasks[0].status, "failed")
+        self.assertIn("pre_clean", execution.tasks[0].error)
+        self.assertTrue(list((self.run_dir / "audit").glob("T01-*.json")))
+
     def test_adapter_error_payload_fails_even_with_exit_zero(self):
         def script(contract, worktree):
             return AgentRunResult(
