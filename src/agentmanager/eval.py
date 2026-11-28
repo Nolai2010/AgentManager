@@ -46,6 +46,9 @@ CSV_FIELDS = [
     "output_tokens",
     "total_tokens",
     "token_cost",
+    "structural_pass",
+    "semantic_pass",
+    "execution_pass",
     "manual_minutes",
     "human_passed",
     "run_id",
@@ -98,6 +101,9 @@ def evaluate_record(case: EvalCase, record: RunRecord, settings: ProviderSetting
         "output_tokens": _usage_value(record.usage.output_tokens),
         "total_tokens": _usage_value(record.usage.total_tokens),
         "token_cost": token_cost(record.usage, settings),
+        "structural_pass": "unknown",
+        "semantic_pass": "unknown",
+        "execution_pass": "unknown",
         "manual_minutes": "",
         "human_passed": "",
         "run_id": record.run_id,
@@ -152,6 +158,24 @@ def _total_tokens(rows: list[dict], field: str) -> int | str:
     if any(value == "unknown" for value in values):
         return "unknown"
     return sum(values)
+
+
+def compare_runs(runs_dir: Path, run_a: str, run_b: str) -> dict:
+    store = RunStore(runs_dir)
+    first = store.load_run(run_a)
+    second = store.load_run(run_b)
+    if first.request.strip() != second.request.strip():
+        raise ValueError("只能比较同一需求的 run")
+
+    def metrics(record: RunRecord) -> dict:
+        path = runs_dir / record.run_id / "metrics.json"
+        return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"run_id": record.run_id, "tasks": []}
+
+    return {
+        "same_requirement": True,
+        "run_a": metrics(first),
+        "run_b": metrics(second),
+    }
 
 
 def run_eval(
