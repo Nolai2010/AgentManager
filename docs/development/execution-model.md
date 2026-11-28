@@ -35,6 +35,21 @@
 - `validation` 命令默认不执行；只有用户显式开启 `--run-validation` 或 UI 开关后才运行。
 - 合并不会创建提交，也不会自动选择冲突一侧；人工处理后再重新校验或合并。
 
+### 不可变审计
+
+每个任务在执行前后分别采集 Git 快照，执行后写入 `runs/<id>/audit/<task_id>-<timestamp>-<nonce>.json`。记录 `base_head`、`pre_clean`、staged/unstaged 文件清单、added/deleted/renamed/untracked/submodule 分类、`changed_files`、`declared_scope`、`glob_matches`、`contract_hash`、时间与 git/Python/OS 版本。文件以独占创建方式写入，重跑生成新文件，不覆盖旧记录。`pre_clean=false` 时任务直接失败，不启动 Agent。
+
+### 四态验证与 drift 边界
+
+- `validation_status` 只使用 `NOT_RUN / FAILED / PASSED / ERROR`。开关关闭时统一为 `NOT_RUN`，不得记 `PASSED`。
+- `scope_drift` 是确定性越界判定，失败并写入 `metrics.json`。
+- `structural_drift` 只是目录前缀、扩展名、跨模块的启发式指标，固定 `confidence="heuristic"`，不判失败、不阻断合并。
+- `intent_review_required` 在命中 `structural_drift` 或人工标记时为 true，UI 标黄提示“需人工确认是否偏离任务意图”。
+
+机器可以确定地发现文件越界，但不能仅凭文件路径确定业务意图错误。跨模块改动可能是合理实现，单文件改动也可能完全改变业务语义。
+
+`metrics.json` 同时记录 model_id、model_version、provider_mode、agent_type、skill_config_hash、task_type、concurrency、env 与 human_edit_minutes（缺失为 `unknown`）。Fake adapter 的 `execution_pass` 永远为 false。
+
 ### CLI 隔离
 
 Claude Code 与 Codex 子进程只获得系统运行所需环境变量和显式配置的 Base URL/API Key。`HOME`、`USERPROFILE`、`CLAUDE_CONFIG_DIR`、`CODEX_HOME`、`TEMP`、`TMP` 指向临时空目录，环境代理不继承。因此适配器不会读取 `~/.claude`、`~/.codex` 或其他 Agent 的全局配置。
@@ -75,6 +90,21 @@ Phase 2 does not perform automatic semantic merging, does not include Weave or M
 - Conflict reports include conflicting files, the current patch, prior potentially conflicting patch paths, and manual guidance.
 - `validation` commands are disabled by default and run only when the user explicitly enables `--run-validation` or the UI switch.
 - Merging creates no commit and never chooses a side automatically. Resolve conflicts manually, then revalidate or merge again.
+
+### Immutable audit
+
+Each task captures separate Git snapshots before and after execution, then writes `runs/<id>/audit/<task_id>-<timestamp>-<nonce>.json`. The record includes `base_head`, `pre_clean`, staged/unstaged file lists, added/deleted/renamed/untracked/submodule classes, `changed_files`, `declared_scope`, `glob_matches`, `contract_hash`, timestamps, and git/Python/OS versions. Files are created exclusively; reruns create new records and never overwrite old ones. If `pre_clean=false`, the task fails before the agent starts.
+
+### Four-state validation and drift boundary
+
+- `validation_status` uses only `NOT_RUN / FAILED / PASSED / ERROR`. When disabled it is always `NOT_RUN`, never `PASSED`.
+- `scope_drift` is a deterministic out-of-scope failure and is written to `metrics.json`.
+- `structural_drift` is only a heuristic based on directory prefixes, extensions, and cross-module changes. It always has `confidence="heuristic"`, never fails the task, and never blocks merging.
+- `intent_review_required` becomes true when `structural_drift` or a human flag is present. The UI highlights it and asks whether the task intent was preserved.
+
+Machines can deterministically detect file-scope violations, but cannot determine business-intent errors from paths alone. Cross-module changes may be valid, and a single-file change may completely alter business semantics.
+
+`metrics.json` also records model_id, model_version, provider_mode, agent_type, skill_config_hash, task_type, concurrency, env, and human_edit_minutes (`unknown` when missing). Fake adapter `execution_pass` is always false.
 
 ### CLI isolation
 
