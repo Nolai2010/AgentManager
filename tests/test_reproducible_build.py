@@ -23,6 +23,7 @@ class ReproducibleBuildTests(unittest.TestCase):
         workflow = yaml.load((root / ".github" / "workflows" / "windows.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
         job = workflow["jobs"]["test-and-build"]
         self.assertEqual(job["runs-on"], "windows-latest")
+        self.assertEqual(job["env"]["PYTHONIOENCODING"], "utf-8")
         uses = [step.get("uses") for step in job["steps"] if step.get("uses")]
         self.assertEqual(uses, ["actions/checkout@v4.2.2", "actions/setup-python@v5.6.0"])
         for name in ("bug_report.yml", "feature_request.yml"):
