@@ -1,9 +1,11 @@
 import argparse
+import json
 import os
 import sys
 from pathlib import Path
 
 from .planner import PlanningFailed, plan_requirement
+from .eval import run_eval
 from .provider import ProviderSettings, redact_secrets
 from .schema import check_schema, write_schema
 from .secrets import SecretStoreError
@@ -37,6 +39,18 @@ def build_parser() -> argparse.ArgumentParser:
     plan.add_argument("--output-price", type=float, help="每百万输出 token 价格")
     plan.add_argument("--settings-file", type=Path, help="本机设置文件路径")
     plan.add_argument("--runs-dir", type=Path, default=Path("runs"), help="run 输出目录")
+
+    evaluation = commands.add_parser("eval", help="运行可复跑的规划 eval 集")
+    eval_commands = evaluation.add_subparsers(dest="eval_command", required=True)
+    eval_run = eval_commands.add_parser("run", help="运行用例集并写入 CSV 与 summary.json")
+    eval_run.add_argument("--suite", type=Path, required=True, help="eval 用例集 JSON")
+    eval_run.add_argument("--out", type=Path, required=True, help="结果输出目录")
+    eval_run.add_argument("--base-url", help="覆盖已保存的 Base URL")
+    eval_run.add_argument("--model", help="覆盖已保存的模型名")
+    eval_run.add_argument("--api-key-env", default="AGENTMANAGER_API_KEY", help="读取 API Key 的环境变量名")
+    eval_run.add_argument("--input-price", type=float, help="每百万输入 token 价格")
+    eval_run.add_argument("--output-price", type=float, help="每百万输出 token 价格")
+    eval_run.add_argument("--settings-file", type=Path, help="本机设置文件路径")
 
     runs = commands.add_parser("runs", help="查看或重新校验本地 run")
     run_commands = runs.add_subparsers(dest="runs_command", required=True)
@@ -108,6 +122,41 @@ def _plan(arguments: argparse.Namespace) -> int:
     return 0
 
 
+def _eval(arguments: argparse.Namespace) -> int:
+    try:
+        settings_store = SettingsStore(path=arguments.settings_file)
+        saved, saved_key = settings_store.load()
+    except (SettingsError, SecretStoreError, OSError) as error:
+        print(f"设置读取失败：{error}", file=sys.stderr)
+        return 2
+
+    api_key = os.environ.get(arguments.api_key_env, "") or saved_key or ""
+    if not api_key:
+        print(f"缺少 API Key：请设置环境变量 {arguments.api_key_env}，或先在桌面界面保存", file=sys.stderr)
+        return 2
+    try:
+        settings = ProviderSettings(
+            base_url=arguments.base_url if arguments.base_url is not None else saved.base_url,
+            api_key=api_key,
+            model=arguments.model if arguments.model is not None else saved.model,
+            input_price_per_million=(
+                arguments.input_price if arguments.input_price is not None else saved.input_price_per_million
+            ),
+            output_price_per_million=(
+                arguments.output_price if arguments.output_price is not None else saved.output_price_per_million
+            ),
+        )
+        summary = run_eval(arguments.suite, arguments.out, settings)
+    except (ValueError, OSError) as error:
+        print(redact_secrets(f"eval 无法运行：{error}", [api_key]), file=sys.stderr)
+        return 2
+    except RuntimeError as error:
+        print(redact_secrets(f"eval 模型探测失败：{error}", [api_key]), file=sys.stderr)
+        return 1
+    print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return 0
+
+
 def _runs(arguments: argparse.Namespace) -> int:
     store = RunStore(arguments.runs_dir)
     try:
@@ -149,6 +198,8 @@ def main(argv: list[str] | None = None) -> int:
         return 0 if check_schema() else 1
     if arguments.command == "plan":
         return _plan(arguments)
+    if arguments.command == "eval":
+        return _eval(arguments)
     return _runs(arguments)
 
 
