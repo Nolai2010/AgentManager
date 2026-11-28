@@ -1,3 +1,4 @@
+import os
 import subprocess
 import tempfile
 import unittest
@@ -36,7 +37,7 @@ class WorktreeTests(unittest.TestCase):
         first = create_worktree(self.repo, "T01")
         second = create_worktree(self.repo, "T01")
         self.assertEqual(first, second)
-        self.assertEqual(first.parent, self.repo.parent)
+        self.assertTrue(os.path.samefile(first.parent, self.repo.parent))
         self.assertEqual(first.name, "repo-wt-T01")
         self.assertIn("agent/T01", git(first, "branch", "--show-current"))
 
