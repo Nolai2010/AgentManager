@@ -13,6 +13,7 @@ DOCUMENTS = [
     "docs/index.md",
     "docs/development/acceptance-standard.md",
     "docs/development/execution-model.md",
+    "docs/competitors.md",
 ]
 SKILLS = ["requirement-to-contract", "contract-validator", "bounded-repair"]
 
