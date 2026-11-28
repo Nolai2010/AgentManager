@@ -63,7 +63,7 @@ class ClaudeCodeAdapter(AgentAdapter):
             )
         subtype = str(payload.get("subtype", ""))
         is_error = payload.get("is_error") is True or subtype.startswith("error")
-        if exit_code != 0 or is_error or "result" not in payload:
+        if exit_code != 0 or is_error or subtype != "success" or "result" not in payload:
             kind = classify_error(str(payload.get("result", "")) + stderr)
             return AgentRunResult(
                 exit_code=exit_code,

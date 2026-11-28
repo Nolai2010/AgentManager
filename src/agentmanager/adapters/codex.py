@@ -27,12 +27,14 @@ def _parse_codex(stdout: str, output_text: str | None) -> tuple[dict | str | Non
     final_text = output_text.strip() if output_text and output_text.strip() else None
     error_text = ""
     for line in stdout.splitlines():
+        if not line.strip():
+            continue
         try:
             event = json.loads(line)
         except ValueError:
-            continue
+            return None, "Codex JSONL 存在截断或非法行"
         if not isinstance(event, dict):
-            continue
+            return None, "Codex JSONL 行必须是对象"
         event_type = str(event.get("type", ""))
         if event_type in {"error", "turn.failed"} or event.get("is_error") is True:
             error_text = str(event.get("message") or event.get("error") or event)
