@@ -22,6 +22,8 @@ python -m agentmanager eval run
 python -m agentmanager run --spec runs/<id>/spec.json --repo . --adapter fake
 python -m agentmanager worktree list --repo .
 python -m agentmanager merge --run <id> --repo .
+python -m agentmanager eval compare --run <id-a> --run <id-b>
+python -m agentmanager export --run <id> --task T01 --out task-export
 pyinstaller --clean AgentManager.spec
 ```
 
@@ -56,6 +58,8 @@ python -m agentmanager eval run
 python -m agentmanager run --spec runs/<id>/spec.json --repo . --adapter fake
 python -m agentmanager worktree list --repo .
 python -m agentmanager merge --run <id> --repo .
+python -m agentmanager eval compare --run <id-a> --run <id-b>
+python -m agentmanager export --run <id> --task T01 --out task-export
 pyinstaller --clean AgentManager.spec
 ```
 
