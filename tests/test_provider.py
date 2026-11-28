@@ -130,6 +130,15 @@ class ProviderTests(unittest.TestCase):
                 result = client.complete([], "STRICT_SCHEMA", {})
             self.assertEqual(result.parsed, {"ok": True})
 
+    def test_invalid_json_error_preserves_redacted_raw_response(self):
+        payload = {"choices": [{"message": {"content": "not json secret-key"}}]}
+        with FakeProvider([(200, payload)]) as server:
+            with ProviderClient(self.settings(server.base_url)) as client:
+                with self.assertRaises(ProviderError) as caught:
+                    client.complete([], "STRICT_SCHEMA", {})
+            self.assertIn("not json", caught.exception.raw_text)
+            self.assertNotIn("secret-key", caught.exception.raw_text)
+
     def test_redaction_replaces_all_known_secrets(self):
         self.assertEqual(redact_secrets("a secret-key b", ["secret-key"]), "a [REDACTED] b")
         self.assertEqual(redact_secrets("{}", ["secret-key"]), "{}")
