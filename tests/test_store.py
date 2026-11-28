@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from agentmanager.models import ExecutionRecord, MergeReport, TaskExecution
 from agentmanager.store import RunStore, atomic_write_json, atomic_write_text
 from agentmanager.validator import validate_planning_payload
 from helpers import ready_payload
@@ -37,8 +38,9 @@ class StoreTests(unittest.TestCase):
             self.assertEqual(loaded.request, "修复空输入")
             self.assertEqual(loaded.result.spec.title, "修复计算器空输入")
             run_dir = Path(directory) / record.run_id
-            for name in ("request.md", "result.json", "spec.md", "tasks.md", "validation.json", "raw.json", "run.json"):
+            for name in ("request.md", "result.json", "spec.json", "spec.md", "tasks.md", "validation.json", "raw.json", "run.json"):
                 self.assertTrue((run_dir / name).is_file(), name)
+            self.assertEqual(json.loads((run_dir / "spec.json").read_text(encoding="utf-8")), ready_payload())
             self.assertIn("depends_on", (run_dir / "tasks.md").read_text(encoding="utf-8"))
 
     def test_run_record_has_no_api_key_field(self):
@@ -64,6 +66,27 @@ class StoreTests(unittest.TestCase):
             store = RunStore(Path(directory))
             record = store.create("需求", "https://example.com/v1", "model-a")
             self.assertEqual([item.run_id for item in store.list_runs()], [record.run_id])
+
+    def test_phase_two_artifacts_round_trip_and_redact_logs(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = RunStore(Path(directory))
+            record = store.create("需求", "https://example.com/v1", "model-a")
+            execution = ExecutionRecord(
+                run_id=record.run_id,
+                adapter="FakeAdapter",
+                concurrency=2,
+                tasks=[TaskExecution(task_id="T01", status="done")],
+                created_at="now",
+                updated_at="now",
+            )
+            store.save_execution(record.run_id, execution)
+            store.save_merge_report(record.run_id, MergeReport(run_id=record.run_id, status="applied"))
+            store.save_patch(record.run_id, "T01", b"patch")
+            store.save_log(record.run_id, "T01", "stdout", "sk-test-secret", secrets=["sk-test-secret"])
+            self.assertEqual(store.load_execution(record.run_id), execution)
+            self.assertEqual(store.load_merge_report(record.run_id).status, "applied")
+            self.assertEqual(store.read_patch(record.run_id, "T01"), b"patch")
+            self.assertNotIn("sk-test-secret", store.read_log(record.run_id, "T01", "stdout"))
 
     def test_invalid_run_id_cannot_escape_root(self):
         with tempfile.TemporaryDirectory() as directory:
