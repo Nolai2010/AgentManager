@@ -23,7 +23,7 @@ AgentManager 是一个本地优先、模型无关的 AI 软件开发规划—执
 - 用代码定义的 schema 检查每次返回；不支持严格结构化输出时，自动改为校验并最多重试两次。
 - 需求缺少业务规则或状态流转信息时，输出最少待澄清问题，不替你做决定。
 - 把规格、任务、校验结果和脱敏原始返回保存到本地，方便编辑、对比和跨会话继续。
-- 提供 8 个脱敏 eval 用例，记录首次通过率、人工修改分钟数、无关字段率和 token 成本。
+- 提供 8 个脱敏 eval 用例，记录首次通过率、人工修改分钟数、无关字段率、token 成本，以及独立的 `structural_pass`、`semantic_pass`、`execution_pass`；支持 `eval compare` 并排比较同一需求的不同模型或 Skill 配置，同时记录模型、provider、Agent、Skill 哈希、任务类型、并发与环境归因字段。
 
 ### 运行环境
 
@@ -56,7 +56,7 @@ python -m agentmanager
 - `raw.json`：经过密钥脱敏的模型原始返回。
 - `run.json`：模型、能力档位、尝试次数和 token 使用量。
 
-任务中的 `validation` 命令只是给后续执行者看的契约。第一阶段不会执行这些命令。
+任务中的 `validation` 命令默认不执行，统一记录为 `NOT_RUN`；只有显式开启后才执行，并按 `NOT_RUN / FAILED / PASSED / ERROR` 四态记录。`ERROR` 表示验证过程自身出错，不等同于业务验证失败。
 
 ### 结构化输出档位
 
@@ -109,6 +109,8 @@ pyinstaller --noconfirm --clean AgentManager.spec
 - [AGENTS.md](AGENTS.md)：开发命令和仓库约定。
 - [docs/index.md](docs/index.md)：文档索引。
 - [docs/development/acceptance-standard.md](docs/development/acceptance-standard.md)：第一阶段验收口径。
+- [docs/development/execution-model.md](docs/development/execution-model.md)：第二阶段调度、审计、四态与合并模型。
+- [docs/competitors.md](docs/competitors.md)：指定版本竞品证据审计与未核实清单。
 - [official-website/index.html](official-website/index.html)：支持中英切换的 GitHub Pages 单页静态官网。
 
 ### 第二阶段能力
@@ -144,9 +146,11 @@ python -m agentmanager export --run <id> --task T01 --out task-export
 
 真实 Claude Code / Codex CLI 本轮未验证；适配器隔离全局配置，只使用显式环境凭据。详见 [第二阶段执行模型](docs/development/execution-model.md#zh)。
 
-### 后续路线
+### 已实现能力与下一阶段
 
-第二阶段才考虑：启动 Agent CLI、git worktree 与文件隔离、任务执行后的合并、插件市场和手机端。当前版本没有这些功能，也没有全局 YOLO 开关。
+已实现：需求规划、隔离 worktree 执行、执行前后审计、patch 人工合并、验证四态、eval 对比和任务契约导出。
+
+下一阶段真实待办：真实 Claude Code / Codex CLI 兼容性验证、意图复核体验、真实用户 eval 数据。插件市场、手机端和自动语义合并仍未列入当前阶段；当前版本没有全局 YOLO 开关。
 
 <a id="en"></a>
 
@@ -163,7 +167,7 @@ Its product loop is “plan → isolated execution → evidence audit → human 
 - Validates every response against a code-defined schema. If strict structured output is unavailable, it automatically uses validation with at most two retries.
 - Returns the smallest useful set of clarification questions when business rules or state transitions are missing, instead of guessing.
 - Saves specifications, tasks, validation results, and redacted raw responses locally for editing, diffing, and cross-session recovery.
-- Includes 8 desensitized eval cases and records first-pass rate, manual editing minutes, unrelated-field rate, and token cost.
+- Includes 8 desensitized eval cases and records first-pass rate, manual editing minutes, unrelated-field rate, token cost, and independent `structural_pass`, `semantic_pass`, and `execution_pass` columns. `eval compare` places runs for the same requirement side by side across models or Skill configurations, with model, provider, agent, Skill hash, task type, concurrency, and environment attribution.
 
 ### Requirements
 
@@ -196,7 +200,7 @@ Each planning run creates a local folder containing:
 - `raw.json`: the model response with known API Keys redacted.
 - `run.json`: model, capability mode, attempt count, and token usage.
 
-The `validation` commands are contracts for a future executor. Phase 1 does not execute them.
+The `validation` commands are disabled by default and recorded as `NOT_RUN`. They run only after explicit opt-in and are recorded with the four-state `NOT_RUN / FAILED / PASSED / ERROR` model. `ERROR` means the validation process itself failed, not that a business assertion failed.
 
 ### Structured-output modes
 
@@ -249,6 +253,8 @@ See [SECURITY.md](SECURITY.md) for the full boundary.
 - [AGENTS.md](AGENTS.md): development commands and repository conventions.
 - [docs/index.md](docs/index.md): documentation index.
 - [docs/development/acceptance-standard.md](docs/development/acceptance-standard.md): Phase 1 acceptance criteria.
+- [docs/development/execution-model.md](docs/development/execution-model.md): Phase 2 scheduling, audit, four-state validation, and merge model.
+- [docs/competitors.md](docs/competitors.md): revision-specific competitor evidence audit and unverified list.
 - [official-website/index.html](official-website/index.html): bilingual single-page website for GitHub Pages.
 
 ### Phase 2 capabilities
@@ -284,6 +290,8 @@ python -m agentmanager export --run <id> --task T01 --out task-export
 
 Real Claude Code / Codex CLIs were not verified in this round. Adapters isolate global configuration and use only explicit environment credentials. See the [Phase 2 execution model](docs/development/execution-model.md#en).
 
-### Roadmap
+### Implemented capabilities and next phase
 
-Phase 2 may add agent CLI execution, git worktrees and file isolation, controlled merging, a plugin marketplace, and mobile clients. None of these features or a global YOLO switch exists in the current version.
+Implemented: requirement planning, isolated worktree execution, pre/post execution audits, manual patch merging, four-state validation, eval comparison, and task-contract export.
+
+Real next-phase work: compatibility validation with the official Claude Code and Codex CLIs, intent-review UX, and real-user eval data. A plugin marketplace, mobile clients, and automatic semantic merging remain outside the current phase. There is no global YOLO switch.
