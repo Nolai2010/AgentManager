@@ -1,6 +1,8 @@
+import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from agentmanager.skills import SkillCatalog, SkillError
 
@@ -54,6 +56,16 @@ class SkillTests(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         names = {item.name for item in SkillCatalog(root / "skills").list_metadata()}
         self.assertEqual(names, {"requirement-to-contract", "contract-validator", "bounded-repair"})
+
+    def test_frozen_build_loads_skills_from_bundle(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "skills").mkdir()
+            write_skill(root / "skills", "demo-skill", "name: demo-skill\ndescription: 第一句。第二句。", "# 包内正文\n")
+            with patch.object(sys, "_MEIPASS", str(root), create=True):
+                catalog = SkillCatalog()
+            self.assertEqual(catalog.root, root / "skills")
+            self.assertEqual(catalog.load_body("demo-skill"), "# 包内正文\n")
 
 
 if __name__ == "__main__":
