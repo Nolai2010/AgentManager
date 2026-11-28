@@ -7,7 +7,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .models import OutputMode, PlanningResult, ProbeResult, TokenUsage
+from .models import ExecutionRecord, MergeReport, OutputMode, PlanningResult, ProbeResult, TokenUsage
 from .provider import redact_secrets
 from .render import render_spec, render_tasks
 from .validator import ValidationReport, validate_planning_payload
@@ -48,6 +48,14 @@ def atomic_write_text(path: Path, text: str) -> None:
         mode="w", encoding="utf-8", dir=path.parent, prefix=f"{path.name}.", suffix=".tmp", delete=False
     ) as handle:
         handle.write(text)
+        temporary = Path(handle.name)
+    temporary.replace(path)
+
+
+def atomic_write_bytes(path: Path, payload: bytes) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=path.parent, prefix=f"{path.name}.", suffix=".tmp", delete=False) as handle:
+        handle.write(payload)
         temporary = Path(handle.name)
     temporary.replace(path)
 
@@ -107,6 +115,7 @@ class RunStore:
         atomic_write_text(directory / "request.md", safe.request.rstrip() + "\n")
         write_json("run.json", safe)
         write_json("result.json", safe.result)
+        write_json("spec.json", safe.result)
         write_json("validation.json", safe.validation)
         write_json("raw.json", safe.raw_responses)
         if safe.result:
@@ -115,6 +124,50 @@ class RunStore:
         else:
             atomic_write_text(directory / "spec.md", "# 规格\n\n尚未生成。\n")
             atomic_write_text(directory / "tasks.md", "# 任务契约\n\n尚未生成。\n")
+
+    def _task_file(self, run_id: str, task_id: str, folder: str, suffix: str) -> Path:
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", task_id):
+            raise ValueError("task_id 含有非法字符")
+        return self._directory(run_id) / folder / f"{task_id}{suffix}"
+
+    def save_execution(self, run_id: str, record: ExecutionRecord, secrets: list[str] | None = None) -> None:
+        atomic_write_text(
+            self._directory(run_id) / "execution.json",
+            redact_secrets(record.model_dump_json(indent=2) + "\n", secrets or []),
+        )
+
+    def load_execution(self, run_id: str) -> ExecutionRecord | None:
+        path = self._directory(run_id) / "execution.json"
+        return ExecutionRecord.model_validate_json(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+    def save_merge_report(self, run_id: str, report: MergeReport, secrets: list[str] | None = None) -> None:
+        atomic_write_text(
+            self._directory(run_id) / "merge_report.json",
+            redact_secrets(report.model_dump_json(indent=2) + "\n", secrets or []),
+        )
+
+    def load_merge_report(self, run_id: str) -> MergeReport | None:
+        path = self._directory(run_id) / "merge_report.json"
+        return MergeReport.model_validate_json(path.read_text(encoding="utf-8")) if path.is_file() else None
+
+    def save_patch(self, run_id: str, task_id: str, payload: bytes) -> None:
+        atomic_write_bytes(self._task_file(run_id, task_id, "patches", ".patch"), payload)
+
+    def read_patch(self, run_id: str, task_id: str) -> bytes:
+        return self._task_file(run_id, task_id, "patches", ".patch").read_bytes()
+
+    def save_log(self, run_id: str, task_id: str, stream: str, content: str, secrets: list[str] | None = None) -> None:
+        if stream not in {"stdout", "stderr"}:
+            raise ValueError("log stream 必须是 stdout 或 stderr")
+        atomic_write_text(
+            self._task_file(run_id, task_id, "logs", f".{stream}.log"),
+            redact_secrets(content, secrets or []),
+        )
+
+    def read_log(self, run_id: str, task_id: str, stream: str) -> str:
+        if stream not in {"stdout", "stderr"}:
+            raise ValueError("log stream 必须是 stdout 或 stderr")
+        return self._task_file(run_id, task_id, "logs", f".{stream}.log").read_text(encoding="utf-8")
 
     def load_run(self, run_id: str) -> RunRecord:
         path = self._directory(run_id) / "run.json"
