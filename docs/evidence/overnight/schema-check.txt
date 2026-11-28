@@ -1,0 +1,3 @@
+schema 与 Pydantic 模型一致
+
+exit_code=0

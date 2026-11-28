@@ -1,0 +1,110 @@
+857 INFO: PyInstaller: 6.22.3, contrib hooks: 2026.10
+858 INFO: Python: 3.14.6
+896 INFO: Platform: Windows-11-10.0.26300-SP0
+897 INFO: Python environment: <REPO>\.venv
+904 INFO: Removing temporary files and cleaning cache in <USER>\AppData\Local\pyinstaller
+941 INFO: Module search paths (PYTHONPATH):
+['<REPO>',
+ '<USER>\\AppData\\Local\\Programs\\Python\\Python314\\python314.zip',
+ '<USER>\\AppData\\Local\\Programs\\Python\\Python314\\DLLs',
+ '<USER>\\AppData\\Local\\Programs\\Python\\Python314\\Lib',
+ '<USER>\\AppData\\Local\\Programs\\Python\\Python314',
+ '<REPO>\\.venv',
+ '<REPO>\\.venv\\Lib\\site-packages',
+ '<REPO>\\src',
+ '<REPO>\\src\\agentmanager',
+ '<REPO>\\src']
+1897 INFO: Appending 'datas' from .spec
+1899 INFO: checking Analysis
+1899 INFO: Building Analysis because Analysis-00.toc is non existent
+1899 INFO: Looking for Python shared library...
+1899 INFO: Using Python shared library: <USER>\AppData\Local\Programs\Python\Python314\python314.dll
+1899 INFO: Running Analysis Analysis-00.toc
+1899 INFO: Target bytecode optimization level: 0
+1899 INFO: Initializing module dependency graph...
+1930 INFO: Initializing module graph hook caches...
+1962 INFO: Analyzing modules for base_library.zip ...
+7450 INFO: Processing standard module hook 'hook-encodings.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+10489 INFO: Processing standard module hook 'hook-math.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+12520 INFO: Processing standard module hook 'hook-difflib.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+12543 INFO: Processing standard module hook 'hook-heapq.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+12679 INFO: Processing standard module hook 'hook-pickle.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+15125 INFO: Caching module dependency graph...
+15155 INFO: Analyzing <REPO>\src\agentmanager\__main__.py
+15208 INFO: Processing standard module hook 'hook-pydantic.py' from '<REPO>\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+16485 INFO: Processing pre-safe-import-module hook 'hook-typing_extensions.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+16493 INFO: SetuptoolsInfo: initializing cached setuptools info...
+20050 INFO: Processing standard module hook 'hook-multiprocessing.util.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+20253 INFO: Processing standard module hook 'hook-xml.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+20609 INFO: Processing standard module hook 'hook-sysconfig.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+20622 INFO: Processing standard module hook 'hook-_ctypes.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+21524 INFO: Processing standard module hook 'hook-platform.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+22318 INFO: Processing standard module hook 'hook-zoneinfo.py' from '<REPO>\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+24726 INFO: Processing standard module hook 'hook-certifi.py' from '<REPO>\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+24946 INFO: Processing standard module hook 'hook-anyio.py' from '<REPO>\\.venv\\Lib\\site-packages\\_pyinstaller_hooks_contrib\\stdhooks'
+28705 INFO: Processing pre-find-module-path hook 'hook-tkinter.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_find_module_path'
+28740 INFO: TclTkInfo: initializing cached Tcl/Tk info...
+29982 INFO: Processing standard module hook 'hook-_tkinter.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+30092 INFO: Processing module hooks (post-graph stage)...
+30722 INFO: Processing pre-safe-import-module hook 'hook-tomli.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+30725 INFO: Setuptools: 'tomli' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.tomli'!
+30738 INFO: Processing standard module hook 'hook-setuptools.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+30773 INFO: Processing pre-safe-import-module hook 'hook-distutils.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+30836 INFO: Processing pre-safe-import-module hook 'hook-jaraco.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+30839 INFO: Setuptools: 'jaraco' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.jaraco'!
+30858 INFO: Processing pre-safe-import-module hook 'hook-more_itertools.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+30861 INFO: Setuptools: 'more_itertools' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.more_itertools'!
+31130 INFO: Processing standard module hook 'hook-_osx_support.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+31163 INFO: Processing pre-safe-import-module hook 'hook-packaging.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+31681 INFO: Processing standard module hook 'hook-setuptools._vendor.jaraco.text.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+31686 INFO: Processing pre-safe-import-module hook 'hook-importlib_resources.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+31704 INFO: Processing pre-safe-import-module hook 'hook-backports.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+31706 INFO: Setuptools: 'backports' appears to be a full setuptools-vendored copy - creating alias to 'setuptools._vendor.backports'!
+33674 INFO: Processing pre-safe-import-module hook 'hook-wheel.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\pre_safe_import_module'
+33677 INFO: Setuptools: 'wheel' appears to be a setuptools-vendored copy - creating alias to 'setuptools._vendor.wheel'!
+33901 WARNING: Hidden import "tzdata" not found!
+34839 INFO: Processing standard module hook 'hook-webbrowser.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+35428 INFO: Processing standard module hook 'hook-_tkinter.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks'
+35441 INFO: Performing binary vs. data reclassification (934 entries)
+35745 INFO: Looking for ctypes DLLs
+35782 INFO: Analyzing run-time hooks ...
+35786 INFO: Including run-time hook 'pyi_rth_inspect.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+35795 INFO: Including run-time hook 'pyi_rth_setuptools.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+35800 INFO: Including run-time hook 'pyi_rth_pkgutil.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+35807 INFO: Including run-time hook 'pyi_rth_multiprocessing.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+35813 INFO: Including run-time hook 'pyi_rth__tkinter.py' from '<REPO>\\.venv\\Lib\\site-packages\\PyInstaller\\hooks\\rthooks'
+35843 INFO: Creating base_library.zip...
+35863 INFO: Looking for dynamic libraries
+37460 INFO: Extra DLL search directories (AddDllDirectory): []
+37460 INFO: Extra DLL search directories (PATH): []
+38013 INFO: Warnings written to <REPO>\build\AgentManager\warn-AgentManager.txt
+38071 INFO: Graph cross-reference written to <REPO>\build\AgentManager\xref-AgentManager.html
+38141 INFO: checking PYZ
+38141 INFO: Building PYZ because PYZ-00.toc is non existent
+38141 INFO: Building PYZ (ZlibArchive) <REPO>\build\AgentManager\PYZ-00.pyz
+38524 INFO: Building PYZ (ZlibArchive) <REPO>\build\AgentManager\PYZ-00.pyz completed successfully.
+38556 INFO: checking PKG
+38556 INFO: Building PKG because PKG-00.toc is non existent
+38556 INFO: Building PKG (CArchive) AgentManager.pkg
+38582 INFO: Building PKG (CArchive) AgentManager.pkg completed successfully.
+38584 INFO: Bootloader <REPO>\.venv\Lib\site-packages\PyInstaller\bootloader\Windows-64bit-intel\runw.exe
+38584 INFO: checking EXE
+38584 INFO: Building EXE because EXE-00.toc is non existent
+38584 INFO: Building EXE from EXE-00.toc
+38584 INFO: Copying bootloader EXE to <REPO>\build\AgentManager\AgentManager.exe
+38992 INFO: Copying icon to EXE
+39208 INFO: Copying 0 resources to EXE
+39208 INFO: Embedding manifest in EXE
+39439 INFO: Appending PKG archive to EXE
+39473 INFO: Fixing EXE headers
+39570 INFO: Building EXE from EXE-00.toc completed successfully.
+39579 INFO: checking COLLECT
+39579 INFO: Building COLLECT because COLLECT-00.toc is non existent
+39580 INFO: Removing dir <REPO>\dist\AgentManager
+40149 INFO: Building COLLECT COLLECT-00.toc
+41799 INFO: Building COLLECT COLLECT-00.toc completed successfully.
+41816 INFO: Build complete! The results are available in: <REPO>\dist
+locked_packages=19
+manifest=<REPO>\dist\SHA256SUMS.txt
+
+exit_code=0

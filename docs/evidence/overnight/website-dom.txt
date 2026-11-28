@@ -1,0 +1,6 @@
+visual_surface=VISUAL_SURFACE_UNAVAILABLE
+reason=no_headless_browser_installed; in_app_surface_hidden
+width=375 scrollWidth=360 horizontalOverflow=false menuDisplay=block languageDisplay=block printRule=true
+width=768 scrollWidth=753 horizontalOverflow=false menuDisplay=none languageDisplay=block printRule=true
+width=1440 scrollWidth=1425 horizontalOverflow=false menuDisplay=none languageDisplay=block printRule=true
+checks=language_toggle_present; narrow_screen_dom; print_css_present; image_alt; button_names; nav_labels; heading_order; focus_visible; wcag_aa_key_pairs

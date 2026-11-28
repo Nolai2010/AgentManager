@@ -1,0 +1,6 @@
+command=dist/AgentManager/AgentManager.exe schema check
+exit_code=0
+stdout=schema 与 Pydantic 模型一致
+
+stderr=
+manifest_exists=True
