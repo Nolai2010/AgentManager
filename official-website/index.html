@@ -584,7 +584,7 @@
         <span>02 / SCHEMA 硬校验</span>
         <span>03 / API KEY 不落日志</span>
         <span>04 / 结果可 DIFF</span>
-        <span>05 / 不执行任务命令</span>
+        <span>05 / 合并必须人工确认</span>
       </div>
     </div>
 
@@ -595,7 +595,7 @@
             <p class="eyebrow">01 / WORKFLOW</p>
             <h2 id="workflow-title">先立契约，<br>再谈执行。</h2>
           </div>
-          <p>第一阶段只验证规划链路：从输入到规格、任务、校验和本地文件。它不会启动其他 Agent，也不会替你运行任务中的命令。</p>
+          <p>第二阶段把规划契约变成隔离执行、证据审计与人工验收。Agent CLI 只运行在任务专属 Worktree；主工作区保持只读，合并由你确认。</p>
         </div>
         <div class="workflow-grid">
           <article class="workflow-card">
@@ -669,7 +669,7 @@
             <li><span>01</span><div><strong>不读取其他 Agent 的配置</strong><p>不扫描、不解析、不上传本机已安装 Agent 的配置与凭据。</p></div></li>
             <li><span>02</span><div><strong>拒绝重定向与环境代理</strong><p>传输层限定同一 origin，禁用重定向，避免请求被带到别处。</p></div></li>
             <li><span>03</span><div><strong>密钥不进入运行文件</strong><p>API Key 不写入日志、CSV 或 run；已知密钥会从全部文本输出中剔除。</p></div></li>
-            <li><span>04</span><div><strong>规划不等于执行</strong><p>validation 只是任务契约。第一阶段没有全局 YOLO，也不会启动 Agent CLI。</p></div></li>
+            <li><span>04</span><div><strong>执行不等于自动合并</strong><p>validation 与 patch 应用都由用户控制；没有全局 YOLO，也不会自动三方合并。</p></div></li>
           </ul>
         </div>
       </div>
@@ -692,7 +692,7 @@
           </article>
           <article class="roadmap-row">
             <span class="roadmap-phase">PHASE / 02</span>
-            <div><h3>受控执行与工作区隔离</h3><p>按任务和目录最小授权，探索 Agent CLI 启动、worktree 与文件隔离。</p></div>
+            <div><h3>受控执行与工作区隔离</h3><p>每任务独立 worktree 与分支，执行后审计 patch，并由人工决定应用或丢弃。</p></div>
             <span class="roadmap-status current">当前阶段</span>
           </article>
           <article class="roadmap-row">
@@ -747,10 +747,10 @@
       "02 / SCHEMA 硬校验": "02 / HARD SCHEMA VALIDATION",
       "03 / API KEY 不落日志": "03 / API KEYS STAY OUT OF LOGS",
       "04 / 结果可 DIFF": "04 / DIFFABLE RESULTS",
-      "05 / 不执行任务命令": "05 / NO TASK COMMAND EXECUTION",
+      "05 / 合并必须人工确认": "05 / HUMAN CONFIRMATION BEFORE MERGE",
       "先立契约，": "Set the contract first,",
       "再谈执行。": "then execute.",
-      "第一阶段只验证规划链路：从输入到规格、任务、校验和本地文件。它不会启动其他 Agent，也不会替你运行任务中的命令。": "Phase 1 validates the planning chain only: from input to specifications, tasks, validation, and local files. It does not start other agents or run task commands for you.",
+      "第二阶段把规划契约变成隔离执行、证据审计与人工验收。Agent CLI 只运行在任务专属 Worktree；主工作区保持只读，合并由你确认。": "Phase 2 turns planning contracts into isolated execution, evidence audits, and human acceptance. Agent CLIs run only in task-specific worktrees; the main workspace stays read-only and you confirm every merge.",
       "接入你的模型": "Connect your model",
       "填写 Base URL、API Key 和模型名。密钥默认只在内存中，勾选记住后才用 Windows DPAPI 加密保存。": "Enter your Base URL, API Key, and model name. Keys stay in memory by default and are encrypted with Windows DPAPI only when you choose to remember them.",
       "描述一条需求": "Describe one requirement",
@@ -777,8 +777,8 @@
       "传输层限定同一 origin，禁用重定向，避免请求被带到别处。": "The transport layer enforces one origin and disables redirects so requests cannot be taken elsewhere.",
       "密钥不进入运行文件": "Secrets never enter run files",
       "API Key 不写入日志、CSV 或 run；已知密钥会从全部文本输出中剔除。": "API Keys are excluded from logs, CSV files, and runs; known secrets are removed from every text output.",
-      "规划不等于执行": "Planning is not execution",
-      "validation 只是任务契约。第一阶段没有全局 YOLO，也不会启动 Agent CLI。": "Validation commands are task contracts only. Phase 1 has no global YOLO switch and never starts an agent CLI.",
+      "执行不等于自动合并": "Execution is not automatic merging",
+      "validation 与 patch 应用都由用户控制；没有全局 YOLO，也不会自动三方合并。": "Validation and patch application stay under user control; there is no global YOLO switch and no automatic three-way merge.",
       "边界写清楚，": "Clear boundaries make",
       "下一步才可靠。": "the next step reliable.",
       "当前版本覆盖规划、隔离执行、证据审计与人工验收。自动语义合并、执行期越权禁止和失败自动恢复不在本阶段范围内。": "This version covers planning, isolated execution, evidence audit, and human acceptance. Automatic semantic merging, execution-time write prevention, and automatic failure recovery are outside this phase.",
@@ -787,7 +787,7 @@
       "已实现": "Implemented",
       "当前阶段": "Current phase",
       "受控执行与工作区隔离": "Controlled execution and workspace isolation",
-      "按任务和目录最小授权，探索 Agent CLI 启动、worktree 与文件隔离。": "Explore agent CLI execution, worktrees, and file isolation with least privilege per task and directory.",
+      "每任务独立 worktree 与分支，执行后审计 patch，并由人工决定应用或丢弃。": "Each task gets its own worktree and branch; patches are audited after execution and applied or discarded by a human.",
       "尚未实现": "Not implemented",
       "审阅、合并与扩展生态": "Review, merging, and an extension ecosystem",
       "独立复核、受控合并、插件能力与更多桌面场景。": "Independent review, controlled merging, plugin capabilities, and more desktop scenarios.",
