@@ -108,6 +108,9 @@ class WebsiteTests(unittest.TestCase):
         self.assertIn("localStorage", source)
         self.assertIn("document.documentElement.dataset.lang", source)
         self.assertIn("document.documentElement.lang", source)
+        style = source.split("<style>", 1)[1].split("</style>", 1)[0]
+        language_rule = re.search(r"\.language-toggle\s*\{([^}]*)\}", style).group(1)
+        self.assertRegex(language_rule, r"order:\s*3")
 
     def test_all_visible_chinese_has_an_english_translation(self):
         path = Path(__file__).resolve().parents[1] / "official-website" / "index.html"
