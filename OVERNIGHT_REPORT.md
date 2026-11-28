@@ -108,5 +108,6 @@ dist/AgentManager/AgentManager.exe schema check
 
 ## 最终提交
 
-代码与 CI 修复提交：`e2f5da5`。  
-报告提交 hash 将在本报告提交后更新于下一行。
+代码、CI 修复与首批证据提交：`e2f5da5`。  
+报告与完整证据提交：`d4094aa`。  
+本行由后续文档补充提交写入；最终提交 hash 以 `git rev-parse origin/main` 为准。
