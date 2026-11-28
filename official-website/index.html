@@ -1,12 +1,19 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-lang="zh">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="AgentManager 智能体协调器：在本机把软件需求转成可验收的规格与任务契约。自带模型接口，不读取其他 Agent 配置。">
   <meta name="theme-color" content="#111510">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <title>AgentManager — 把需求变成工程契约</title>
   <style>
+    @font-face {
+      font-family: "AgentManager Chinese";
+      src: local("Source Han Serif SC"), local("SourceHanSerifSC-Regular"), local("Noto Serif SC"), local("NotoSerifSC-VF");
+      font-weight: 400;
+      unicode-range: U+2E80-2EFF, U+3000-303F, U+3040-30FF, U+31C0-31EF, U+3400-4DBF, U+4E00-9FFF, U+F900-FAFF, U+FF00-FFEF;
+    }
     :root {
       --ink: #111510;
       --paper: #f1efe5;
@@ -16,9 +23,9 @@
       --blue: #9db8ff;
       --muted: #5e655d;
       --line: rgba(17, 21, 16, 0.22);
-      --display: "STSong", "SimSun", "Noto Serif CJK SC", serif;
-      --body: "DengXian", "Microsoft YaHei", sans-serif;
-      --mono: "Cascadia Code", "Consolas", monospace;
+      --display: "AgentManager Chinese", "STSong", "SimSun", serif;
+      --body: "AgentManager Chinese", "DengXian", "Microsoft YaHei", sans-serif;
+      --mono: "AgentManager Chinese", "Cascadia Code", "Consolas", monospace;
     }
 
     * { box-sizing: border-box; }
@@ -81,20 +88,11 @@
       letter-spacing: -0.02em;
     }
     .brand-mark {
-      position: relative;
-      width: 30px;
-      height: 30px;
-      background: var(--acid);
-      transform: rotate(-8deg);
+      display: block;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 auto;
     }
-    .brand-mark::before,
-    .brand-mark::after {
-      content: "";
-      position: absolute;
-      background: var(--ink);
-    }
-    .brand-mark::before { width: 8px; height: 22px; left: 7px; top: 4px; }
-    .brand-mark::after { width: 22px; height: 8px; left: 4px; top: 11px; }
     .nav-links { display: flex; align-items: center; gap: 28px; }
     .nav-links a {
       color: rgba(241, 239, 229, 0.76);
@@ -117,6 +115,20 @@
       background: transparent;
       border: 1px solid rgba(241, 239, 229, 0.45);
       font: inherit;
+    }
+    .language-toggle {
+      min-width: 48px;
+      padding: 7px 10px;
+      color: var(--acid);
+      background: transparent;
+      border: 1px solid rgba(201, 242, 104, 0.55);
+      font-family: var(--mono);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .language-toggle:hover {
+      color: var(--ink);
+      background: var(--acid);
     }
 
     .hero {
@@ -510,9 +522,10 @@
   <header class="site-header">
     <div class="shell header-inner">
       <a class="brand" href="#" aria-label="AgentManager 首页">
-        <span class="brand-mark" aria-hidden="true"></span>
+        <img class="brand-mark" src="favicon.svg" alt="" aria-hidden="true" width="32" height="32">
         <span>AgentManager</span>
       </a>
+      <button class="language-toggle" id="language-toggle" type="button" aria-label="Switch to English">EN</button>
       <button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav">菜单</button>
       <nav class="nav-links" id="primary-nav" aria-label="主导航">
         <a href="#workflow">工作方式</a>
@@ -702,6 +715,147 @@
   </footer>
 
   <script>
+    const translations = {
+      "跳到正文": "Skip to content",
+      "菜单": "Menu",
+      "工作方式": "How it works",
+      "输出档位": "Output modes",
+      "隐私边界": "Privacy boundary",
+      "路线图": "Roadmap",
+      "查看源码 ↗": "View source ↗",
+      "把一句需求，": "Turn one requirement",
+      "变成": "into ",
+      "工程契约。": "an engineering contract.",
+      "AgentManager 是 Windows 本机规划工具。接入你自己的模型接口，把软件需求整理成可编辑、可校验、可跨会话恢复的规格与原子任务。": "AgentManager is a local Windows planning tool. Bring your own model endpoint and turn software requirements into editable, verifiable specifications and atomic tasks that survive across sessions.",
+      "获取 AgentManager": "Get AgentManager",
+      "看看它如何工作": "See how it works",
+      "WINDOWS · PYTHON 3.11–3.14 · V0.1.0 · 无账号 / 无遥测": "WINDOWS · PYTHON 3.11–3.14 · V0.1.0 · NO ACCOUNT / NO TELEMETRY",
+      ": 修复空输入处理逻辑": ": Fix empty-input handling",
+      ": - 空输入返回 0 - 非空输入结果不变": ":\n  - Empty input returns 0\n  - Existing non-empty results stay unchanged",
+      "原子任务": "atomic tasks",
+      "有界修复": "bounded repairs",
+      "本地落盘": "stored locally",
+      "01 / 你自带 BASE URL": "01 / BRING YOUR OWN BASE URL",
+      "02 / SCHEMA 硬校验": "02 / HARD SCHEMA VALIDATION",
+      "03 / API KEY 不落日志": "03 / API KEYS STAY OUT OF LOGS",
+      "04 / 结果可 DIFF": "04 / DIFFABLE RESULTS",
+      "05 / 不执行任务命令": "05 / NO TASK COMMAND EXECUTION",
+      "先立契约，": "Set the contract first,",
+      "再谈执行。": "then execute.",
+      "第一阶段只验证规划链路：从输入到规格、任务、校验和本地文件。它不会启动其他 Agent，也不会替你运行任务中的命令。": "Phase 1 validates the planning chain only: from input to specifications, tasks, validation, and local files. It does not start other agents or run task commands for you.",
+      "接入你的模型": "Connect your model",
+      "填写 Base URL、API Key 和模型名。密钥默认只在内存中，勾选记住后才用 Windows DPAPI 加密保存。": "Enter your Base URL, API Key, and model name. Keys stay in memory by default and are encrypted with Windows DPAPI only when you choose to remember them.",
+      "描述一条需求": "Describe one requirement",
+      "信息足够就生成 3–8 个原子任务；业务规则缺失或输入冲突时，只返回 1–3 个最小澄清问题。": "With enough information, AgentManager creates 3–8 atomic tasks. Missing business rules or conflicting inputs produce only 1–3 minimal clarification questions.",
+      "检查并接管文件": "Inspect and own the files",
+      "查看规格、任务、校验结果和脱敏原始返回。Markdown 可编辑，JSON 可 diff，历史 run 可恢复。": "Review specifications, tasks, validation results, and redacted raw responses. Markdown is editable, JSON is diffable, and run history can be restored.",
+      "模型能力不同，": "Model capabilities differ,",
+      "校验底线相同。": "the validation floor does not.",
+      "程序先探测真实接口，再选择输出档位。无论服务商是否支持严格结构化输出，最终结果都必须通过同一套 Pydantic 与语义校验。": "AgentManager probes the real endpoint before choosing a mode. Whether or not the provider supports strict structured output, every result must pass the same Pydantic and semantic validation.",
+      "严格 JSON Schema": "Strict JSON Schema",
+      "服务接受命名 schema 与 strict 标志。模型按结构生成，代码仍然逐字段复核，不把服务端承诺当作唯一防线。": "The service accepts a named schema and the strict flag. The model follows the structure, while code still validates every field instead of trusting the provider alone.",
+      "普通 JSON Schema": "Plain JSON Schema",
+      "服务支持 schema，但不支持严格模式。输出仍由代码硬校验；不合格时把具体错误路径回灌给模型。": "The service supports schemas but not strict mode. Code still validates every result and feeds concrete error paths back to the model when validation fails.",
+      "校验器 + 有界重试": "Validator + bounded retries",
+      "服务不支持结构化输出时，把完整 schema 放进请求。首次失败后最多再修复两次，第三次失败就停止并保留证据。": "When structured output is unavailable, the full schema is included in the request. After the first failure, at most two repairs are attempted; the third failure stops the run and preserves evidence.",
+      "认证失败、限流、网络错误不会被伪装成“不支持结构化输出”。缺少 token 用量时，成本记录为 unknown，不伪造为零。": "Authentication failures, rate limits, and network errors are never disguised as unsupported structured output. Missing token usage is recorded as unknown, never fabricated as zero.",
+      "出站只有": "Outbound traffic goes",
+      "你指定的地方。": "only where you specify.",
+      "不读取其他 Agent 的配置": "No other agent configuration is read",
+      "不扫描、不解析、不上传本机已安装 Agent 的配置与凭据。": "Installed agents' configuration and credentials are never scanned, parsed, or uploaded.",
+      "拒绝重定向与环境代理": "Redirects and environment proxies are blocked",
+      "传输层限定同一 origin，禁用重定向，避免请求被带到别处。": "The transport layer enforces one origin and disables redirects so requests cannot be taken elsewhere.",
+      "密钥不进入运行文件": "Secrets never enter run files",
+      "API Key 不写入日志、CSV 或 run；已知密钥会从全部文本输出中剔除。": "API Keys are excluded from logs, CSV files, and runs; known secrets are removed from every text output.",
+      "规划不等于执行": "Planning is not execution",
+      "validation 只是任务契约。第一阶段没有全局 YOLO，也不会启动 Agent CLI。": "Validation commands are task contracts only. Phase 1 has no global YOLO switch and never starts an agent CLI.",
+      "边界写清楚，": "Clear boundaries make",
+      "下一步才可靠。": "the next step reliable.",
+      "当前版本专注一件事：把规划做扎实。第二阶段的执行、隔离和合并尚未实现，也不会以“顺手增强”的方式混进第一阶段。": "This version focuses on one thing: solid planning. Phase 2 execution, isolation, and merging are not implemented and will not be slipped into Phase 1 as incidental enhancements.",
+      "需求规划与验收契约": "Requirement planning and acceptance contracts",
+      "本机桌面程序、版本化 Skill、可复跑 eval、结构化输出探测与本地 run。": "Local desktop app, versioned Skills, reproducible eval, structured-output probing, and local runs.",
+      "当前范围": "Current scope",
+      "受控执行与工作区隔离": "Controlled execution and workspace isolation",
+      "按任务和目录最小授权，探索 Agent CLI 启动、worktree 与文件隔离。": "Explore agent CLI execution, worktrees, and file isolation with least privilege per task and directory.",
+      "尚未实现": "Not implemented",
+      "审阅、合并与扩展生态": "Review, merging, and an extension ecosystem",
+      "独立复核、受控合并、插件能力与更多桌面场景。": "Independent review, controlled merging, plugin capabilities, and more desktop scenarios.",
+      "从一条真实需求开始。": "Start with a real requirement.",
+      "安装说明、测试命令、安全边界和已知限制都在仓库 README 与 SECURITY.md。": "Installation instructions, test commands, security boundaries, and known limitations live in the repository README and SECURITY.md.",
+      "AgentManager / 智能体协调器 / 本机优先，契约先行。": "AgentManager / AGENT COORDINATOR / LOCAL FIRST, CONTRACT BEFORE EXECUTION."
+    };
+    const ariaTranslations = {
+      "AgentManager 首页": "AgentManager home",
+      "产品特点": "Product highlights",
+      "任务契约示例": "Example task contract",
+      "菜单": "Menu"
+    };
+    const titles = {
+      zh: "AgentManager — 把需求变成工程契约",
+      en: "AgentManager — Turn requirements into engineering contracts"
+    };
+    const descriptions = {
+      zh: "AgentManager 智能体协调器：在本机把软件需求转成可验收的规格与任务契约。自带模型接口，不读取其他 Agent 配置。",
+      en: "AgentManager turns software requirements into verifiable specifications and task contracts on your machine. Bring your own model endpoint; never read other agents' configuration."
+    };
+    const originalText = new Map();
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {
+      acceptNode(node) {
+        return node.parentElement && !node.parentElement.closest('script,style')
+          ? NodeFilter.FILTER_ACCEPT
+          : NodeFilter.FILTER_REJECT;
+      }
+    });
+    while (walker.nextNode()) {
+      originalText.set(walker.currentNode, walker.currentNode.nodeValue);
+    }
+    const originalAria = new Map(
+      [...document.querySelectorAll('[aria-label]')]
+        .filter(element => element.id !== 'language-toggle')
+        .map(element => [element, element.getAttribute('aria-label')])
+    );
+    const languageButton = document.getElementById('language-toggle');
+
+    function applyLanguage(language) {
+      const english = language === 'en';
+      originalText.forEach((original, node) => {
+        if (!node.isConnected) return;
+        const key = original.trim().replace(/\s+/g, ' ');
+        const translated = translations[key];
+        if (!translated) return;
+        const leading = original.match(/^\s*/)[0];
+        const trailing = original.match(/\s*$/)[0];
+        node.nodeValue = leading + (english ? translated : original.trim()) + trailing;
+      });
+      originalAria.forEach((original, element) => {
+        const translated = ariaTranslations[original];
+        if (translated) element.setAttribute('aria-label', english ? translated : original);
+      });
+      document.documentElement.dataset.lang = english ? 'en' : 'zh';
+      document.documentElement.lang = english ? 'en' : 'zh-CN';
+      document.title = titles[english ? 'en' : 'zh'];
+      document.querySelector('meta[name="description"]').setAttribute('content', descriptions[english ? 'en' : 'zh']);
+      languageButton.textContent = english ? '中文' : 'EN';
+      languageButton.setAttribute('aria-label', english ? '切换为中文' : 'Switch to English');
+      languageButton.setAttribute('title', english ? '切换为中文' : 'Switch to English');
+      try {
+        localStorage.setItem('agentmanager-language', english ? 'en' : 'zh');
+      } catch (error) {
+        // The page still works when browser storage is unavailable.
+      }
+    }
+
+    let savedLanguage = 'zh';
+    try {
+      savedLanguage = localStorage.getItem('agentmanager-language') === 'en' ? 'en' : 'zh';
+    } catch (error) {
+      savedLanguage = 'zh';
+    }
+    applyLanguage(savedLanguage);
+    languageButton.addEventListener('click', () => {
+      applyLanguage(document.documentElement.dataset.lang === 'en' ? 'zh' : 'en');
+    });
+
     const button = document.querySelector('.menu-button');
     const navigation = document.querySelector('.nav-links');
     button.addEventListener('click', () => {
