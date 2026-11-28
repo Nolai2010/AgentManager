@@ -14,6 +14,7 @@
 | [竞品公开证据审计](competitors.md#zh) | 指定版本证据、维度对照与未核实清单。 |
 | [README](../README.md#zh) | 项目介绍、安装、运行、测试与打包。 |
 | [开发约定](../AGENTS.md#zh) | 开发命令和仓库约定。 |
+| [贡献指南](../CONTRIBUTING.md#zh) | 测试、提交与安全边界要求。 |
 | [安全说明](../SECURITY.md#zh) | 出站白名单、凭据与执行边界。 |
 
 <a id="en"></a>
@@ -28,4 +29,5 @@
 | [Competitor public-evidence audit](competitors.md#en) | Revision-specific evidence, dimension comparison, and unverified items. |
 | [README](../README.md#en) | Project overview, installation, usage, tests, and packaging. |
 | [Development guide](../AGENTS.md#en) | Development commands and repository conventions. |
+| [Contributing](../CONTRIBUTING.md#en) | Testing, commit, and security-boundary requirements. |
 | [Security policy](../SECURITY.md#en) | Outbound allowlist, credentials, and execution boundaries. |

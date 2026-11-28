@@ -10,6 +10,7 @@ DOCUMENTS = [
     "AGENTS.md",
     "README.md",
     "SECURITY.md",
+    "CONTRIBUTING.md",
     "docs/index.md",
     "docs/development/acceptance-standard.md",
     "docs/development/execution-model.md",
