@@ -61,6 +61,19 @@ class StoreTests(unittest.TestCase):
             for path in (Path(directory) / record.run_id).iterdir():
                 self.assertNotIn("sk-test-secret", path.read_text(encoding="utf-8"), path.name)
 
+    def test_save_redacts_split_secret_from_raw_and_error(self):
+        with tempfile.TemporaryDirectory() as directory:
+            store = RunStore(Path(directory))
+            record = store.create("需求", "https://example.com/v1", "model-a")
+            secret = "sk-split-secret"
+            record.raw_responses = [f"{secret[:5]} {secret[5:]}"]
+            record.error = f"Traceback:\n  raise ValueError('{secret}')"
+            store.save(record, secrets=[secret])
+            for name in ("run.json", "raw.json"):
+                text = (Path(directory) / record.run_id / name).read_text(encoding="utf-8")
+                self.assertNotIn(secret[:5], text)
+                self.assertNotIn(secret[5:], text)
+
     def test_list_runs_returns_saved_run(self):
         with tempfile.TemporaryDirectory() as directory:
             store = RunStore(Path(directory))
