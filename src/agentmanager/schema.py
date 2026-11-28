@@ -1,5 +1,6 @@
 import argparse
 import json
+import sys
 import tempfile
 from pathlib import Path
 
@@ -7,7 +8,9 @@ from .models import planning_json_schema
 
 
 def default_schema_path() -> Path:
-    return Path(__file__).resolve().parents[2] / "schemas" / "planning-result.schema.json"
+    bundle = getattr(sys, "_MEIPASS", None)
+    root = Path(bundle) if bundle else Path(__file__).resolve().parents[2]
+    return root / "schemas" / "planning-result.schema.json"
 
 
 def schema_text() -> str:
