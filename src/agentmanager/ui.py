@@ -2,12 +2,17 @@ import json
 import os
 import tkinter as tk
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from tkinter import ttk
 
+from .adapters import get_adapter
+from .adapters.base import AgentAdapterConfig
+from .merger import discard_patch, merge_run
 from .planner import PlanningFailed, plan_requirement
 from .probe import probe_provider
 from .provider import ProviderClient, ProviderSettings, redact_secrets
 from .render import render_spec, render_tasks
+from .scheduler import schedule_tasks
 from .secrets import SecretStoreError
 from .settings import AppSettings, SettingsError, SettingsStore
 from .skills import SkillCatalog
@@ -35,6 +40,11 @@ class AgentManagerApp:
         self.status_var = tk.StringVar(value="就绪")
         self.manual_minutes_var = tk.StringVar()
         self.human_passed_var = tk.StringVar(value="未评审")
+        self.adapter_var = tk.StringVar(value="fake")
+        self.concurrency_var = tk.StringVar(value="4")
+        self.validation_enabled_var = tk.BooleanVar(value=False)
+        self.repo_path_var = tk.StringVar(value=str(Path.cwd()))
+        self.execution_task_var = tk.StringVar()
 
         self.root.title("AgentManager 智能体协调器")
         self.root.geometry("1180x780")
@@ -124,6 +134,7 @@ class AgentManagerApp:
         self.validation_text = self._text_view(self.views, "校验结果")
         self.raw_text = self._text_view(self.views, "原始返回")
         self.metadata_text = self._text_view(self.views, "运行元数据")
+        self._build_execution_views()
         pane.add(left, weight=3)
 
         right = ttk.LabelFrame(pane, text="本地运行历史", padding=8)
@@ -148,6 +159,50 @@ class AgentManagerApp:
         )
         ttk.Button(right, text="保存评审", command=self.save_review).grid(row=5, column=0, columnspan=2, sticky="ew", pady=(10, 0))
         pane.add(right, weight=1)
+
+    def _build_execution_views(self):
+        execution = ttk.Frame(self.views, padding=6)
+        execution.columnconfigure(0, weight=1)
+        execution.rowconfigure(3, weight=1)
+        controls = ttk.Frame(execution)
+        controls.grid(row=0, column=0, sticky="ew")
+        ttk.Label(controls, text="适配器").grid(row=0, column=0, sticky="w")
+        ttk.Combobox(controls, textvariable=self.adapter_var, values=["fake", "claude", "codex", "qoder"], state="readonly", width=10).grid(
+            row=0, column=1, padx=(4, 12)
+        )
+        ttk.Label(controls, text="并发").grid(row=0, column=2, sticky="w")
+        ttk.Spinbox(controls, from_=1, to=8, textvariable=self.concurrency_var, width=4).grid(row=0, column=3, padx=(4, 12))
+        ttk.Checkbutton(controls, text="应用后执行 validation", variable=self.validation_enabled_var).grid(row=0, column=4, sticky="w")
+        self.execute_button = ttk.Button(controls, text="执行任务", command=self.start_execution)
+        self.execute_button.grid(row=0, column=5, padx=12)
+        ttk.Label(execution, text="主仓库").grid(row=1, column=0, sticky="w", pady=(6, 0))
+        ttk.Entry(execution, textvariable=self.repo_path_var).grid(row=2, column=0, sticky="ew", pady=(2, 6))
+        self.execution_text = tk.Text(execution, wrap="word", state="disabled", font=("Consolas", 10))
+        self.execution_text.configure(state="normal")
+        self.execution_text.insert("1.0", "尚未执行。\n")
+        self.execution_text.configure(state="disabled")
+        self.execution_text.grid(row=3, column=0, sticky="nsew")
+        self.views.add(execution, text="执行")
+
+        review = ttk.Frame(self.views, padding=6)
+        review.columnconfigure(0, weight=1)
+        review.rowconfigure(2, weight=1)
+        actions = ttk.Frame(review)
+        actions.grid(row=0, column=0, sticky="ew")
+        ttk.Label(actions, text="任务").grid(row=0, column=0, sticky="w")
+        self.patch_task_combo = ttk.Combobox(actions, textvariable=self.execution_task_var, state="readonly", width=12)
+        self.patch_task_combo.grid(row=0, column=1, padx=(4, 12))
+        self.patch_task_combo.bind("<<ComboboxSelected>>", lambda _event: self.show_selected_patch())
+        self.apply_patch_button = ttk.Button(actions, text="应用补丁", command=lambda: self.start_merge(selected=True))
+        self.apply_patch_button.grid(row=0, column=2, padx=4)
+        self.discard_patch_button = ttk.Button(actions, text="丢弃补丁", command=self.discard_selected_patch)
+        self.discard_patch_button.grid(row=0, column=3, padx=4)
+        self.merge_button = ttk.Button(actions, text="合并全部", command=lambda: self.start_merge(selected=False))
+        self.merge_button.grid(row=0, column=4, padx=4)
+        self.patch_text = tk.Text(review, wrap="none", state="disabled", font=("Consolas", 10))
+        self.patch_text.grid(row=2, column=0, sticky="nsew")
+        self.views.add(review, text="Patch 审查")
+        self.merge_text = self._text_view(self.views, "合并报告")
 
     def _build_status(self):
         ttk.Label(self.root, textvariable=self.status_var, relief="sunken", anchor="w", padding=(8, 4)).grid(
@@ -198,6 +253,10 @@ class AgentManagerApp:
         state = "disabled" if busy else "normal"
         self.generate_button.configure(state=state)
         self.probe_button.configure(state=state)
+        self.execute_button.configure(state=state)
+        self.apply_patch_button.configure(state=state)
+        self.discard_patch_button.configure(state=state)
+        self.merge_button.configure(state=state)
 
     def start_probe(self):
         if self.busy:
@@ -306,6 +365,12 @@ class AgentManagerApp:
         self.human_passed_var.set(
             "未评审" if record.human_passed is None else ("通过" if record.human_passed else "未通过")
         )
+        try:
+            self.show_execution(self.store.load_execution(record.run_id))
+            self.show_merge_report(self.store.load_merge_report(record.run_id))
+        except (OSError, ValueError):
+            self.show_execution(None)
+            self.show_merge_report(None)
 
     def refresh_history(self, selected_id: str | None = None):
         try:
@@ -389,6 +454,153 @@ class AgentManagerApp:
             return
         self.show_record(record)
         self.status_var.set("人工评审已保存。")
+
+    def start_execution(self):
+        if self.busy or self.record is None or self.record.result is None or not self.record.result.tasks:
+            self.status_var.set("请先打开一条包含任务契约的运行记录。")
+            return
+        try:
+            concurrency = int(self.concurrency_var.get())
+            repo_path = Path(self.repo_path_var.get()).resolve()
+            settings = self.collect_settings()
+        except (ValueError, OSError) as error:
+            self.status_var.set(f"执行配置无效：{error}")
+            return
+        adapter_name = self.adapter_var.get()
+        secrets = [settings.api_key.get_secret_value()]
+        if adapter_name == "fake":
+            adapter = get_adapter("fake")
+        else:
+            environment = {}
+            if adapter_name == "claude":
+                environment = {"ANTHROPIC_API_KEY": secrets[0], "ANTHROPIC_BASE_URL": settings.base_url}
+            elif adapter_name == "codex":
+                environment = {"OPENAI_API_KEY": secrets[0], "OPENAI_BASE_URL": settings.base_url}
+            adapter = get_adapter(adapter_name, AgentAdapterConfig(env=environment))
+        record = self.record
+        run_dir = self.store.root / record.run_id
+        self._set_busy(True)
+        self.status_var.set("正在执行任务契约……")
+        self._write_text(self.execution_text, "")
+
+        def operation():
+            def on_event(event):
+                self.root.after(0, lambda: self._append_execution_event(event))
+
+            return schedule_tasks(
+                record.result.tasks,
+                repo_path,
+                run_dir,
+                adapter,
+                concurrency=concurrency,
+                secrets=secrets,
+                on_event=on_event,
+            )
+
+        def success(execution):
+            self.show_execution(execution)
+            self.status_var.set(f"执行完成：{execution.status}")
+
+        def failure(error):
+            self.status_var.set(redact_secrets(f"执行失败：{error}", secrets))
+
+        self._submit(operation, success, failure)
+
+    def _append_execution_event(self, event):
+        if self.closed:
+            return
+        self.execution_text.configure(state="normal")
+        self.execution_text.insert("end", f"{event.get('task_id', '')} {event.get('status', '')} {event.get('message', '')}\n")
+        self.execution_text.see("end")
+        self.execution_text.configure(state="disabled")
+
+    def show_execution(self, execution):
+        if execution is None:
+            self._write_text(self.execution_text, "尚未执行。\n")
+            self.patch_task_combo.configure(values=[])
+            return
+        lines = [f"adapter={execution.adapter} concurrency={execution.concurrency} status={execution.status}"]
+        for task in execution.tasks:
+            lines.append(f"{task.task_id} [{task.status}] {task.error_kind or ''} {task.queue_reason}".rstrip())
+            if task.error:
+                lines.append(f"  error: {task.error}")
+            if task.patch_path:
+                lines.append(f"  patch: {task.patch_path}")
+            for stream in ("stdout", "stderr"):
+                try:
+                    content = self.store.read_log(execution.run_id, task.task_id, stream)
+                except OSError:
+                    continue
+                if content:
+                    lines.append(f"  {stream} tail: {content[-2000:]}")
+        self._write_text(self.execution_text, "\n".join(lines) + "\n")
+        self.patch_task_combo.configure(values=[task.task_id for task in execution.tasks if task.patch_path])
+        if execution.tasks and not self.execution_task_var.get():
+            self.execution_task_var.set(next((task.task_id for task in execution.tasks if task.patch_path), ""))
+
+    def show_selected_patch(self):
+        task_id = self.execution_task_var.get()
+        if not task_id or self.record is None:
+            return
+        try:
+            patch = self.store.read_patch(self.record.run_id, task_id).decode("utf-8", errors="replace")
+        except OSError as error:
+            self.status_var.set(f"patch 读取失败：{error}")
+            return
+        self._write_text(self.patch_text, patch)
+
+    def discard_selected_patch(self):
+        task_id = self.execution_task_var.get()
+        if not task_id or self.record is None:
+            self.status_var.set("请先选择要丢弃的补丁。")
+            return
+        try:
+            execution = discard_patch(self.store.root / self.record.run_id, task_id)
+        except (OSError, ValueError) as error:
+            self.status_var.set(f"补丁丢弃失败：{error}")
+            return
+        self.show_execution(execution)
+        self.status_var.set(f"已丢弃：{task_id}")
+
+    def start_merge(self, selected: bool):
+        if self.busy or self.record is None or self.record.result is None:
+            self.status_var.set("请先打开一条运行记录。")
+            return
+        record = self.record
+        run_dir = self.store.root / record.run_id
+        repo_path = Path(self.repo_path_var.get()).resolve()
+        task_id = self.execution_task_var.get()
+        self._set_busy(True)
+        self.status_var.set("正在应用补丁……")
+
+        def operation():
+            execution = self.store.load_execution(record.run_id)
+            if execution is None:
+                raise ValueError("尚未执行任务")
+            return merge_run(
+                repo_path,
+                run_dir,
+                record.result.tasks,
+                execution,
+                validation_enabled=self.validation_enabled_var.get(),
+                selected_task_ids=[task_id] if selected else None,
+            )
+
+        def success(report):
+            self.show_merge_report(report)
+            self.show_execution(self.store.load_execution(record.run_id))
+            self.status_var.set(f"合并结果：{report.status}")
+
+        def failure(error):
+            self.status_var.set(f"合并失败：{error}")
+
+        self._submit(operation, success, failure)
+
+    def show_merge_report(self, report):
+        if report is None:
+            self._write_text(self.merge_text, "尚未合并。\n")
+            return
+        self._write_text(self.merge_text, report.model_dump_json(indent=2) + "\n")
 
     def close(self):
         if self.closed:
