@@ -96,6 +96,53 @@ class PlanningResult(ContractModel):
     tasks: list[TaskContract] = Field(max_length=8)
 
 
+TaskExecutionStatus = Literal["pending", "running", "done", "failed", "conflict"]
+RuntimeErrorKind = Literal["auth", "rate_limit", "timeout", "scope_violation", "unknown"]
+
+
+class TaskExecution(ContractModel):
+    task_id: str
+    status: TaskExecutionStatus = "pending"
+    worktree_path: str | None = None
+    branch: str | None = None
+    queue_reason: str = ""
+    error_kind: RuntimeErrorKind | None = None
+    error: str | None = None
+    patch_path: str | None = None
+    files: list[str] = Field(default_factory=list)
+    untracked_files: list[str] = Field(default_factory=list)
+    duration_ms: int | None = Field(default=None, ge=0)
+    started_at: str | None = None
+    finished_at: str | None = None
+
+
+class ExecutionRecord(ContractModel):
+    run_id: str
+    adapter: str
+    concurrency: int = Field(ge=1, le=8)
+    status: Literal["running", "completed", "failed"] = "running"
+    tasks: list[TaskExecution]
+    created_at: str
+    updated_at: str
+
+
+class MergeConflict(ContractModel):
+    task_id: str
+    files: list[str]
+    patch_path: str
+    conflicting_patch_paths: list[str] = Field(default_factory=list)
+    suggestion: str
+
+
+class MergeReport(ContractModel):
+    run_id: str
+    status: Literal["pending", "applied", "conflict", "failed"] = "pending"
+    applied_tasks: list[str] = Field(default_factory=list)
+    conflicts: list[MergeConflict] = Field(default_factory=list)
+    validation_enabled: bool = False
+    error: str | None = None
+
+
 class TokenUsage(ContractModel):
     input_tokens: int | None = Field(default=None, ge=0)
     output_tokens: int | None = Field(default=None, ge=0)
