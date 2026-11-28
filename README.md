@@ -1,14 +1,20 @@
-# AgentManager（智能体协调器） / AgentManager (Agent Coordinator)
+# AgentManager
 
 [中文](#zh) · [English](#en)
+
+**本地优先、模型无关的 AI 软件开发规划—执行—验收工作台**
+**Local-first, model-agnostic AI software development planning, execution, and acceptance workbench**
+
+> 让 AI 生成的开发计划，在执行中被证明可靠
+> Prove AI-generated development plans reliable through execution.
 
 <a id="zh"></a>
 
 ## 中文
 
-AgentManager 是一个本机桌面程序：你输入一句软件需求，它调用你自己配置的大模型服务，把需求整理成一份规格和 3–8 个可以逐项验收的任务契约。
+AgentManager 是一个本地优先、模型无关的 AI 软件开发规划—执行—验收工作台：你输入一句软件需求，它调用你配置的模型服务生成规格与 3–8 个任务契约，再在隔离 worktree 中执行、审计 patch，并由人工决定是否合并。
 
-它目前只负责“把需求规划清楚”，不会替你启动其他 Agent、修改代码或执行命令。
+它的主线是“规划 → 隔离执行 → 证据审计 → 人工验收 → 质量反馈”。当前版本不会替你做自动语义合并，也不会自行启动未授权的 Agent CLI。
 
 ### 它能做什么
 
@@ -113,12 +119,27 @@ pyinstaller --noconfirm --clean AgentManager.spec
 - patch 捕获后由人工审查，按拓扑序 `git apply --check` 并应用；冲突即停止，不自动合并。
 - `validation` 命令默认关闭，仅在显式开启后执行。
 
+### 四层保证与已知限制
+
+| 安全层次 | 本阶段保证 |
+| --- | --- |
+| 执行期间禁止 Agent 越权写入 | **不提供** |
+| 执行结束后发现越权修改 | 可以保证 |
+| 未通过检查禁止进入主工作区 | 可以保证 |
+| 未通过检查自动恢复原始工作区 | 本阶段不实现 |
+
+AgentManager 不依赖 Agent Hooks 实现越界检测；通过独立 Worktree、执行前后 Git 状态审计和合并门禁，将未经验证的修改阻止在主工作区之外。
+
+主工作区在整个执行阶段保持只读。所有 Agent 改动只发生在任务专属 Worktree 内；越界改动随该 Worktree 一并保留或丢弃，主工作区从未被污染，因此不存在“恢复主工作区”这一步。失败现场按原方案 keep_on_failure 保留，由用户手动清理 Worktree。
+
 ```powershell
 python -m agentmanager run --spec runs/<id>/spec.json --repo . --adapter fake
 python -m agentmanager worktree list --repo .
 python -m agentmanager worktree clean --all --repo .
 python -m agentmanager patch show --run <id> --task T01
 python -m agentmanager merge --run <id> --repo .
+python -m agentmanager eval compare --run <id-a> --run <id-b>
+python -m agentmanager export --run <id> --task T01 --out task-export
 ```
 
 真实 Claude Code / Codex CLI 本轮未验证；适配器隔离全局配置，只使用显式环境凭据。详见 [第二阶段执行模型](docs/development/execution-model.md#zh)。
@@ -131,9 +152,9 @@ python -m agentmanager merge --run <id> --repo .
 
 ## English
 
-AgentManager is a local desktop application. You enter a software requirement, it calls the model service you configure, and turns the requirement into a specification and 3–8 individually verifiable task contracts.
+AgentManager is a local-first, model-agnostic AI software development planning, execution, and acceptance workbench. You enter a requirement, it uses your configured model service to produce a specification and 3–8 task contracts, then executes them in isolated worktrees, audits the patches, and leaves the merge decision to you.
 
-It only plans the work. It does not start other agents, edit code, or execute commands for you.
+Its product loop is “plan → isolated execution → evidence audit → human acceptance → quality feedback”. The current version does not perform automatic semantic merging and does not start an agent CLI without authorization.
 
 ### What it does
 
@@ -238,12 +259,27 @@ See [SECURITY.md](SECURITY.md) for the full boundary.
 - Captured patches require human review and are applied in topological order after `git apply --check`. Conflicts stop the merge; no automatic merge is performed.
 - `validation` commands are disabled by default and run only when explicitly enabled.
 
+### Four guarantee layers and known limits
+
+| Security layer | Phase 2 guarantee |
+| --- | --- |
+| Prevent out-of-scope writes during execution | **Not provided** |
+| Detect out-of-scope changes after execution | Guaranteed |
+| Prevent unchecked changes from entering the main workspace | Guaranteed |
+| Automatically restore the original workspace after a failed check | Not implemented in this phase |
+
+AgentManager does not rely on agent hooks for scope-drift detection. Independent worktrees, pre/post Git-state audits, and a merge gate keep unverified changes outside the main workspace.
+
+The main workspace remains read-only throughout execution. All agent changes stay in task-specific worktrees; out-of-scope changes are kept or discarded with that worktree. The main workspace is never polluted, so there is no “restore main workspace” step. Failure scenes are preserved with `keep_on_failure`, and users clean up worktrees manually.
+
 ```powershell
 python -m agentmanager run --spec runs/<id>/spec.json --repo . --adapter fake
 python -m agentmanager worktree list --repo .
 python -m agentmanager worktree clean --all --repo .
 python -m agentmanager patch show --run <id> --task T01
 python -m agentmanager merge --run <id> --repo .
+python -m agentmanager eval compare --run <id-a> --run <id-b>
+python -m agentmanager export --run <id> --task T01 --out task-export
 ```
 
 Real Claude Code / Codex CLIs were not verified in this round. Adapters isolate global configuration and use only explicit environment credentials. See the [Phase 2 execution model](docs/development/execution-model.md#en).
