@@ -376,7 +376,7 @@
     }
     .privacy-title {
       padding: 46px;
-      color: var(--paper);
+      color: var(--ink);
       background: var(--orange);
     }
     .privacy-title .eyebrow { color: var(--ink); }
@@ -515,6 +515,15 @@
       .install-strip { margin-top: 70px; }
       .install-command { overflow-x: auto; white-space: pre; }
       .footer-inner { align-items: flex-start; flex-direction: column; }
+    }
+
+    @media print {
+      body { background: #fff; color: #000; }
+      .site-header, .hero-actions, .ticker, .language-toggle, .menu-button, .install-strip { display: none !important; }
+      .hero, .modes-section { background: #fff !important; color: #000 !important; }
+      .hero h1 em, .hero .eyebrow, .modes-section .eyebrow { color: #000 !important; }
+      .privacy-title { background: #fff !important; color: #000 !important; border: 1px solid #000; }
+      a { text-decoration: underline; }
     }
 
     @media (prefers-reduced-motion: reduce) {
