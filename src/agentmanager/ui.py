@@ -495,6 +495,9 @@ class AgentManagerApp:
                 concurrency=concurrency,
                 secrets=secrets,
                 on_event=on_event,
+                model_id=settings.model or "unknown",
+                provider_mode=self.mode_var.get() if self.mode_var.get() in {"STRICT_SCHEMA", "JSON_SCHEMA", "VALIDATOR_RETRY"} else None,
+                task_type="other",
             )
 
         def success(execution):
@@ -521,7 +524,11 @@ class AgentManagerApp:
             return
         lines = [f"adapter={execution.adapter} concurrency={execution.concurrency} status={execution.status}"]
         for task in execution.tasks:
-            lines.append(f"{task.task_id} [{task.status}] {task.error_kind or ''} {task.queue_reason}".rstrip())
+            lines.append(
+                f"{task.task_id} [{task.status}] validation={task.validation_status} "
+                f"scope_drift={task.scope_drift} structural_drift={task.structural_drift} "
+                f"intent_review_required={task.intent_review_required} {task.error_kind or ''} {task.queue_reason}".rstrip()
+            )
             if task.error:
                 lines.append(f"  error: {task.error}")
             if task.patch_path:
