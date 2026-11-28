@@ -87,6 +87,8 @@ python -m agentmanager eval run --suite eval/cases/v1.json --out eval/results/v1
 
 结果写入 CSV 和每个用例的 run 目录。首次通过率由本地规则计算；人工修改分钟数需要评审人填写。模型服务没有返回 token 用量时，成本会明确记录为 `unknown`，不会伪造为零。
 
+`eval/cases/v2.json` 提供 32 条 fake 用例与 `rubric_version=2.0`，覆盖 CRUD、权限、状态机、异常流程、迁移、复杂依赖、模糊/冲突输入、跨模块与文档任务。`eval compare` 可传入多个 `--run`，输出越界率、冲突率、四态分布、人工分钟均值/中位数，并明确提示“小样本不下统计显著性结论”。Fake 结果不计入 `execution_pass`。
+
 ### Windows 打包
 
 ```powershell
@@ -230,6 +232,8 @@ python -m agentmanager eval run --suite eval/cases/v1.json --out eval/results/v1
 ```
 
 Results are written to a CSV file and one run directory per case. First-pass rate is calculated by local rules. A reviewer must enter manual editing minutes. If the service does not return token usage, cost is recorded as `unknown`, never fabricated as zero.
+
+`eval/cases/v2.json` provides 32 fake cases with `rubric_version=2.0`, covering CRUD, permissions, state machines, error flows, migrations, complex dependencies, ambiguous/conflicting inputs, cross-module work, and documentation. `eval compare` accepts multiple `--run` values and reports violation rate, conflict rate, four-state distribution, and mean/median manual minutes, with an explicit small-sample notice. Fake results never count as `execution_pass`.
 
 ### Windows packaging
 

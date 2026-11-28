@@ -90,6 +90,23 @@ class RuntimeCliTests(unittest.TestCase):
         self.assertEqual(code, 0, output)
         self.assertIn("same_requirement", output)
 
+    def test_eval_compare_many_runs_includes_aggregate(self):
+        records = [self.record]
+        for model in ("model-b", "model-c"):
+            records.append(self.store.create("需求", "https://example.com/v1", model))
+        for record in records:
+            (self.store.root / record.run_id / "metrics.json").write_text(
+                json.dumps({"model_id": record.model, "agent_type": "fake", "tasks": []}), encoding="utf-8"
+            )
+        arguments = ["eval", "compare"]
+        for record in records:
+            arguments.extend(["--run", record.run_id])
+        arguments.extend(["--runs-dir", str(self.store.root)])
+        code, output = self.run_cli(arguments)
+        self.assertEqual(code, 0, output)
+        self.assertIn("aggregate", output)
+        self.assertIn("小样本", output)
+
     def test_patch_show_prints_saved_patch(self):
         self.store.save_patch(self.record.run_id, "T01", b"diff --git a/a b/a\n")
         code, output = self.run_cli(

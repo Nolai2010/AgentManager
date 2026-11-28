@@ -1,6 +1,7 @@
 import csv
 import json
 from pathlib import Path
+from statistics import mean, median
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
@@ -22,15 +23,18 @@ class EvalCase(BaseModel):
     expected_status: PlanningStatus
     required_terms: list[str] = Field(default_factory=list, max_length=10)
     review_notes: str = Field(default="", max_length=1000)
+    expected_task_type: str | None = Field(default=None, max_length=50)
+    expect_clarification: bool | None = None
 
 
 class EvalSuite(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
-    schema_version: Literal["1.0"]
+    schema_version: Literal["1.0", "2.0"]
+    rubric_version: str = "1.0"
     name: str = Field(min_length=1, max_length=200)
     review_guide: list[str] = Field(default_factory=list, max_length=20)
-    cases: list[EvalCase] = Field(min_length=1, max_length=20)
+    cases: list[EvalCase] = Field(min_length=1, max_length=32)
 
 
 CSV_FIELDS = [
@@ -175,6 +179,54 @@ def compare_runs(runs_dir: Path, run_a: str, run_b: str) -> dict:
         "same_requirement": True,
         "run_a": metrics(first),
         "run_b": metrics(second),
+    }
+
+
+def compare_many_runs(runs_dir: Path, run_ids: list[str]) -> dict:
+    if not run_ids:
+        raise ValueError("至少需要一个 run")
+    store = RunStore(runs_dir)
+    records = [store.load_run(run_id) for run_id in run_ids]
+    if len({record.request.strip() for record in records}) != 1:
+        raise ValueError("只能比较同一需求的 run")
+    runs = []
+    for record in records:
+        path = runs_dir / record.run_id / "metrics.json"
+        runs.append(json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {"run_id": record.run_id, "tasks": []})
+    return {"same_requirement": True, "runs": runs, "aggregate": aggregate_runs(runs_dir, run_ids)}
+
+
+def aggregate_runs(runs_dir: Path, run_ids: list[str]) -> dict:
+    tasks = []
+    fake_only = True
+    for run_id in run_ids:
+        path = runs_dir / run_id / "metrics.json"
+        if not path.is_file():
+            continue
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        fake_only = fake_only and payload.get("agent_type") == "fake"
+        tasks.extend(payload.get("tasks", []))
+    count = len(tasks)
+    distribution = {state: 0 for state in ("NOT_RUN", "PASSED", "FAILED", "ERROR")}
+    for task in tasks:
+        state = task.get("validation_status", "NOT_RUN")
+        if state in distribution:
+            distribution[state] += 1
+    minutes = [task["human_edit_minutes"] for task in tasks if isinstance(task.get("human_edit_minutes"), (int, float))]
+    return {
+        "run_count": len(run_ids),
+        "task_count": count,
+        "scope_violation_rate": sum(bool(task.get("scope_violation")) for task in tasks) / count if count else 0.0,
+        "merge_conflict_rate": sum(bool(task.get("merge_conflict")) for task in tasks) / count if count else 0.0,
+        "structural_drift_rate": sum(bool(task.get("structural_drift")) for task in tasks) / count if count else 0.0,
+        "intent_review_rate": sum(bool(task.get("intent_review_required")) for task in tasks) / count if count else 0.0,
+        "validation_distribution": distribution,
+        "human_edit_minutes_mean": mean(minutes) if minutes else "unknown",
+        "human_edit_minutes_median": median(minutes) if minutes else "unknown",
+        "human_edit_minutes_count": len(minutes),
+        "fake_only": fake_only,
+        "execution_pass_rate": sum(bool(task.get("execution_pass")) for task in tasks) / count if count and not fake_only else "unknown",
+        "small_sample_notice": "小样本不下统计显著性结论" if len(run_ids) < 10 or count < 30 else "样本量仍未自动证明统计显著性",
     }
 
 

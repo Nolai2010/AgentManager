@@ -10,7 +10,7 @@ from .adapters.base import AgentAdapterConfig
 from .merger import merge_run
 from .models import PlanningResult
 from .planner import PlanningFailed, plan_requirement
-from .eval import compare_runs, run_eval
+from .eval import compare_many_runs, compare_runs, run_eval
 from .export import export_tasks
 from .provider import ProviderSettings, redact_secrets
 from .schema import check_schema, write_schema
@@ -209,11 +209,11 @@ def _eval(arguments: argparse.Namespace) -> int:
 
 
 def _eval_compare(arguments) -> int:
-    if len(arguments.run) != 2:
-        print("eval compare 需要两个 --run", file=sys.stderr)
+    if len(arguments.run) < 2:
+        print("eval compare 至少需要两个 --run", file=sys.stderr)
         return 2
     try:
-        comparison = compare_runs(arguments.runs_dir, arguments.run[0], arguments.run[1])
+        comparison = compare_runs(arguments.runs_dir, arguments.run[0], arguments.run[1]) if len(arguments.run) == 2 else compare_many_runs(arguments.runs_dir, arguments.run)
     except (OSError, ValueError) as error:
         print(f"比较失败：{error}", file=sys.stderr)
         return 1
