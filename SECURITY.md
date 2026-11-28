@@ -48,6 +48,19 @@ Pydantic 是 schema 的唯一来源，生成文件不手工修改。所有模型
 - 所有调用都有超时；超时会终止进程树。结构化结果中的 `is_error` 或错误事件即使退出码为 0 也判失败。
 - `validation` 命令默认不执行；只有用户显式开启后才在限定 cwd 中运行。
 
+### 四层保证
+
+| 安全层次 | 本阶段能否保证 |
+| --- | --- |
+| 执行期间禁止 Agent 越权写入 | 不能保证，明确写「不提供」 |
+| 执行结束后发现越权修改 | 可以保证 |
+| 未通过检查禁止进入主工作区 | 可以保证 |
+| 未通过检查自动恢复原始工作区 | 本阶段不实现，需额外设计 |
+
+AgentManager 不依赖 Agent Hooks 实现越界检测；通过独立 Worktree、执行前后 Git 状态审计和合并门禁，将未经验证的修改阻止在主工作区之外。
+
+主工作区在整个执行阶段保持只读。所有 Agent 改动只发生在任务专属 Worktree 内；越界改动随该 Worktree 一并保留或丢弃，主工作区从未被污染，因此不存在「恢复主工作区」这一步。失败现场按原方案 keep_on_failure 保留，由用户手动清理 Worktree。
+
 ### 已知限制
 
 - DNS 由操作系统解析；恶意修改本机 DNS 或 hosts 不在本程序防护范围内。
@@ -104,6 +117,19 @@ Strict-mode probing reflects an actual request, not a permanent vendor guarantee
 - The adapters never read `~/.claude`, `~/.codex`, or other agents' global configuration. Allowed tools are derived only from the task `write_scope`.
 - Every invocation has a timeout that terminates the process tree. Structured `is_error` values or error events fail the task even when the exit code is 0.
 - `validation` commands are disabled by default and run in a constrained cwd only after explicit opt-in.
+
+### Four guarantee layers
+
+| Security layer | Guarantee in this phase |
+| --- | --- |
+| Prevent an agent from writing out of scope during execution | **Not provided** |
+| Detect out-of-scope changes after execution | Guaranteed |
+| Prevent unchecked changes from entering the main workspace | Guaranteed |
+| Automatically restore the original workspace after a failed check | Not implemented in this phase; requires additional design |
+
+AgentManager does not rely on agent hooks for scope-drift detection. Through independent worktrees, pre/post Git-state audits, and a merge gate, it keeps unverified changes outside the main workspace.
+
+The main workspace remains read-only throughout execution. All agent changes stay in task-specific worktrees; out-of-scope changes are kept or discarded with that worktree. The main workspace is never polluted, so there is no “restore main workspace” step. Failure scenes are preserved with `keep_on_failure`, and users clean up worktrees manually.
 
 ### Known limitations
 
